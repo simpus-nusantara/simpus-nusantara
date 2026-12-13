@@ -204,7 +204,7 @@ abstract class MasterController extends Controller
         return response()->streamDownload(function () use ($kolom, $arsip, $q, $teks, $pola, $tabKolom, $tabPilihan, $tab, $tabel) {
             $w = new Writer;
             $w->openToFile('php://output');
-            $w->addRow(Row::fromValuesWithStyle([...array_column($kolom, 'label'), 'Status'], (new Style)->withFontBold(true)));
+            $w->addRow(Row::fromValues([...array_column($kolom, 'label'), 'Status'], (new Style)->setFontBold()));
 
             static::KELAS::query()->where('arsip', $arsip)
                 ->when($q !== '', fn ($query) => $query->where(function ($x) use ($teks, $pola) {

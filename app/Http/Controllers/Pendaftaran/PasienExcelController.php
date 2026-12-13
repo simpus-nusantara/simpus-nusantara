@@ -38,7 +38,7 @@ class PasienExcelController extends Controller
         AuditLog::catat('ekspor', 'Pasien', 'excel', detail: ['arsip' => $arsip, 'cari' => $q !== '']);
 
         return $this->unduh('pasien-'.now()->format('Ymd-His').'.xlsx', function (Writer $w) use ($q, $arsip) {
-            $w->addRow(Row::fromValuesWithStyle(['No. RM', ...array_keys(self::KOLOM)], $this->gayaJudul()));
+            $w->addRow(Row::fromValues(['No. RM', ...array_keys(self::KOLOM)], $this->gayaJudul()));
 
             Pasien::query()->where('arsip', $arsip)->when($q !== '', fn ($query) => $query->cari($q))
                 ->orderBy('no_rm')->lazyById(500)
@@ -52,7 +52,7 @@ class PasienExcelController extends Controller
     public function templat(): StreamedResponse
     {
         return $this->unduh('templat-impor-pasien.xlsx', function (Writer $w) {
-            $w->addRow(Row::fromValuesWithStyle(array_keys(self::KOLOM), $this->gayaJudul()));
+            $w->addRow(Row::fromValues(array_keys(self::KOLOM), $this->gayaJudul()));
             $w->addRow($this->baris(['3201010101900001', '', 'Kepala Keluarga', '', 'Siti Aminah', 'P', 'Bogor', '1990-05-17', 'O', 'Jl. Melati No. 1', '003', '005', '1101012001', '08123456789', '']));
         });
     }
@@ -197,7 +197,7 @@ class PasienExcelController extends Controller
 
     private function gayaJudul(): Style
     {
-        return (new Style)->withFontBold(true);
+        return (new Style)->setFontBold();
     }
 
     /** @param  callable(Writer): void  $isi */
