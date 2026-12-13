@@ -1,0 +1,36 @@
+/* Tailwind tanpa preflight, agar tidak menimpa reset milik CSS desain. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* CSS desain di layer components, supaya utilitas Tailwind bisa menimpanya. */
+@import './desain/base.css' layer(components);
+@import './desain/components.css' layer(components);
+@import './desain/forms.css' layer(components);
+
+@theme {
+    --font-sans: 'Inter', system-ui, sans-serif;
+    --color-utama: #714b67;
+    --color-utama-tua: #2e1d2a;
+}
+[x-cloak] { display: none !important; }
+
+/* forms.css memakai .av untuk avatar besar; kembalikan ukuran avatar di navigasi. */
+@layer components {
+    .nav .av { width: 32px; height: 32px; background: #017e84; font-size: 12px; }
+}
+
+@layer components {
+    /* Pilihan berbentuk tombol (radio) di modal. */
+    .chip { display: inline-flex; align-items: center; }
+    .chip:has(input:checked) { background: #714b67; border-color: #714b67; color: #fff; font-weight: 600; }
+    .chip:has(input:focus-visible) { outline: 2px solid #017e84; outline-offset: 2px; }
+}
+
+/* Dropdown cari (Tom Select) disamakan dengan .inp; awalan `body` agar menang dari tema bawaannya */
+body .ts-wrapper .ts-control, body .ts-wrapper.single .ts-control { min-height: 44px; align-items: center; border: 1px solid #bcc6cf; border-radius: 6px; padding: 0 12px; font: 14px 'Inter', sans-serif; color: #1f2933; box-shadow: none; background: #fff; background-image: none; }
+body .ts-wrapper.focus .ts-control { border-color: #714b67; box-shadow: none; }
+body .ts-wrapper .ts-control input { font: 14px 'Inter', sans-serif; color: #1f2933; }
+body .ts-dropdown { border: 1px solid #bcc6cf; border-radius: 6px; font: 14px 'Inter', sans-serif; }
+body .ts-dropdown .active { background: #f0e7ee; color: #1f2933; }
+body .ts-wrapper.disabled .ts-control { background: #f8fafb; opacity: .7; }

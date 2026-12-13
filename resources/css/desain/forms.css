@@ -1,0 +1,60 @@
+/* Komponen form pendaftaran: kartu, stepper, avatar, bar aksi */
+.sec{font-size:12px;font-weight:700;letter-spacing:.04em;color:#5B6670;margin-bottom:4px}
+.lg-brand{flex:0 0 46%;max-width:620px;background:linear-gradient(160deg,#714B67 0%,#4B3045 100%);color:#fff;padding:56px 56px 40px;display:flex;flex-direction:column;justify-content:space-between;gap:40px}
+.lg-logo{width:60px;height:60px;border-radius:16px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center}
+.lg-pt{display:flex;gap:12px;align-items:center}.lg-pt span{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+.lg-link{background:none;border:0;padding:0;color:#714B67;font:600 13px 'Inter',sans-serif;cursor:pointer}.lg-link:hover{text-decoration:underline}
+.cap{flex:0 0 150px;display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;border:1px solid #BCC6CF;border-radius:6px;background:repeating-linear-gradient(135deg,#F4EEF2 0 6px,#EADFE6 6px 12px);position:relative;overflow:hidden;user-select:none}
+.cap::after{content:'';position:absolute;left:6px;right:6px;top:48%;height:2px;background:rgba(113,75,103,.55);transform:rotate(-6deg)}
+.cap span{font:700 22px 'Inter',monospace;color:#4B3045;display:inline-block;letter-spacing:1px}
+.cap .cc0{transform:rotate(-8deg) translateY(2px)}.cap .cc1{transform:rotate(6deg) translateY(-2px);color:#714B67}.cap .cc2{transform:rotate(-4deg) translateY(3px)}.cap .cc3{transform:rotate(9deg) translateY(-1px);color:#714B67}.cap .cc4{transform:rotate(-6deg)}
+.lg-eye{position:absolute;right:6px;top:6px;min-height:32px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:#714B67;font:600 13px 'Inter',sans-serif;cursor:pointer}
+.tkt{border:2px dashed #714B67;border-radius:12px;padding:24px;text-align:center;background:#fff}
+.pg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+.pg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 20px}
+.gfull{grid-column:1/-1}
+.pcard{background:#fff;border:1px solid #D9DFE5;border-radius:12px;overflow:visible}
+.phead{display:flex;align-items:center;gap:14px;padding:16px 24px;border-bottom:1px solid #E6EAEE;background:#FBFAFB}
+.pnum{width:32px;height:32px;border-radius:50%;background:#714B67;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;font-size:14px}
+.ptitle{font-size:16px;font-weight:700;color:#1F2933}
+.psub{font-size:13px;color:#5B6670;margin-top:2px}
+.ptag{margin-left:auto;font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:3px 10px;border-radius:10px;background:#F0E7EE;color:#714B67;white-space:nowrap}
+.ptag.o{background:#EEF1F4;color:#5B6670}
+.pbody{padding:22px 24px;display:flex;flex-direction:column;gap:18px}
+.side{position:sticky;top:16px;align-self:flex-start;width:260px;flex:none;display:flex;flex-direction:column;gap:14px}
+.stp{display:flex;align-items:center;gap:12px;padding:8px 4px}
+.sdot{width:26px;height:26px;border-radius:50%;border:2px solid #BCC6CF;color:#8A949E;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none;background:#fff}
+.sdot.done{background:#1A7F4B;border-color:#1A7F4B;color:#fff}
+.sdot.cur{border-color:#714B67;color:#714B67}
+.stxt{font-size:14px;color:#3C4650;font-weight:500}.stxt.done{color:#1F2933;font-weight:600}
+.sopt{font-size:11.5px;color:#8A949E;margin-left:auto}
+.pbar{height:8px;border-radius:4px;background:#E6EAEE;overflow:hidden}
+.pfill{height:100%;background:#714B67;border-radius:4px;width:0}.pfill.w1{width:33%}.pfill.w2{width:67%}.pfill.w3{width:100%;background:#1A7F4B}
+.abar{position:sticky;bottom:0;z-index:10;background:#fff;border-top:1px solid #D9DFE5;padding:12px 24px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 -4px 14px rgba(31,41,51,.06)}
+.rg4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+.av{width:40px;height:40px;border-radius:50%;background:#714B67;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;font-size:14px}.av.big{width:56px;height:56px;font-size:20px}
+.sh2{font-size:12px;font-weight:700;letter-spacing:.05em;color:#714B67;text-transform:uppercase;margin-bottom:12px}
+.dv{border-top:1px solid #E6EAEE;padding-top:22px}
+.sr{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;border-bottom:1px solid #F0F2F4;padding-bottom:8px}.sr span{color:#5B6670}.sr b{text-align:right}
+.rbox{border:1px solid #E6EAEE;border-radius:10px;padding:12px 14px;background:#FBFAFB;display:flex;flex-direction:column;gap:8px;min-height:84px}
+
+/* ===== Responsif form ===== */
+@media (max-width:720px){
+  .pg2,.pg3{grid-template-columns:minmax(0,1fr);gap:16px}
+  .pbody{padding:16px}
+  .phead{padding:14px 16px;gap:12px}
+  .phead>div{min-width:0;flex:1 1 auto}
+  .phead .ptag{flex-shrink:0}
+  .ddb{min-width:0;width:100%}
+  .badge{white-space:normal;max-width:100%}
+  .tkt{padding:18px 12px}
+  .abar{padding:10px 12px}
+  .abar .btn,.btn.p{flex:1 1 auto;justify-content:center}
+}
+
+/* Grid 6 kolom: baris NIK / No. BPJS / Nama (masing-masing 2 kolom), lalu pasangan 3+3 */
+.pg6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 20px}
+.pg6>.c2{grid-column:span 2}.pg6>.c3{grid-column:span 3}.pg6>.c4{grid-column:span 4}.pg6>.c1{grid-column:span 1}
+.pg6>div:not(.c1):not(.c2):not(.c3):not(.c4){grid-column:1/-1}
+@media (max-width:900px){.pg6>.c4{grid-column:1/-1}.pg6>.c1{grid-column:span 3}.pg6>.c2{grid-column:span 3}.pg6>.c2:nth-child(3){grid-column:1/-1}}
+@media (max-width:720px){.pg6{grid-template-columns:minmax(0,1fr);gap:16px}.pg6>.c1,.pg6>.c2,.pg6>.c3,.pg6>.c4,.pg6>div{grid-column:1/-1!important}}

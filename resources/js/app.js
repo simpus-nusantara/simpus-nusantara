@@ -1,0 +1,35 @@
+import '@fortawesome/fontawesome-free/css/fontawesome.min.css';
+import '@fortawesome/fontawesome-free/css/solid.min.css';
+import Alpine from 'alpinejs';
+
+import kunjunganBaru from './kunjungan-baru';
+import rujukInternal from './rujuk-internal';
+import pasienForm from './pasien-form';
+import { hfis, rahasia, referensi } from './bpjs';
+import ujiKoneksi from './uji-koneksi';
+import daftar from './daftar';
+import layar from './layar';
+import kunjunganDaftar from './kunjungan-daftar';
+import jadwal from './jadwal';
+import wilayah from './wilayah';
+import pilihCari from './pilih-cari';
+import asesmen from './asesmen';
+import pemeriksaan from './pemeriksaan';
+
+window.Alpine = Alpine;
+Alpine.data('kunjunganBaru', kunjunganBaru);
+Alpine.data('rujukInternal', rujukInternal);
+Alpine.data('pasienForm', pasienForm);
+Alpine.data('hfis', hfis);
+Alpine.data('rahasia', rahasia);
+Alpine.data('referensi', referensi);
+Alpine.data('ujiKoneksi', ujiKoneksi);
+Alpine.data('daftar', daftar);
+Alpine.data('layar', layar);
+Alpine.data('kunjunganDaftar', kunjunganDaftar);
+Alpine.data('jadwal', jadwal);
+Alpine.data('wilayah', wilayah);
+Alpine.data('pilihCari', pilihCari);
+Alpine.data('asesmen', asesmen);
+Alpine.data('pemeriksaan', pemeriksaan);
+Alpine.start();
