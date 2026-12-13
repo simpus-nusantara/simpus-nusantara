@@ -132,3 +132,29 @@ test('formulir program: kesakitan, terbanyak, kematian, pelayanan, dan mingguan'
     $this->get('/laporan/mingguan?tahun=2026&minggu=45')->assertOk()->assertSee('Diare');
     $this->get('/laporan/mingguan/cetak?tahun=2026&minggu=45')->assertOk();
 });
+
+test('formulir isian manual disimpan per periode, dibersihkan, dan dapat dicetak', function () {
+    $this->get('/laporan/formulir/4?periode=2026-11')->assertOk()->assertSee('Program Gizi')->assertSee('Jumlah kunjungan K4 ibu hamil');
+    foreach (array_keys(App\Support\FormulirManual::daftar()) as $k) {
+        $this->get("/laporan/formulir/{$k}")->assertOk();
+        $this->get("/laporan/formulir/{$k}/cetak")->assertOk()->assertSee('Kepala Puskesmas');
+    }
+
+    $this->put('/laporan/formulir/4', ['periode' => '2026-11', 'isi' => ['0-0' => ['120'], '0-1' => ['abc'], '9-9' => ['5']]])->assertRedirect('/laporan/formulir/4?periode=2026-11');
+    $isi = App\Models\LaporanManual::where('formulir', '4')->where('periode', '2026-11')->firstOrFail();
+    expect($isi->data)->toEqual(['0-0' => ['120']]);
+
+    $this->put('/laporan/formulir/4', ['periode' => '2026-11', 'isi' => ['0-0' => ['130']]]);
+    expect(App\Models\LaporanManual::count())->toBe(1);
+    $this->get('/laporan/formulir/4/cetak?periode=2026-11')->assertSee('130');
+
+    $this->put('/laporan/formulir/5', ['periode' => '2026-11', 'isi' => ['1-2' => ['4', '6']]]);
+    expect(App\Models\LaporanManual::where('formulir', '5')->first()->data)->toEqual(['1-2' => ['4', '6']]);
+
+    $this->put('/laporan/formulir/19', ['periode' => '2026-11', 'isi' => [0 => ['Bayi A', 'L'], 3 => ['', '']]]);
+    expect(App\Models\LaporanManual::where('formulir', '19')->first()->data[0][0])->toBe('Bayi A')->and(App\Models\LaporanManual::where('formulir', '19')->first()->data)->toHaveCount(1);
+
+    $this->put('/laporan/formulir/18', ['periode' => '2026-11-05', 'isi' => ['0-3' => ['12']]]);
+    expect(App\Models\LaporanManual::where('formulir', '18')->first()->data['0-3'][0])->toBe('12');
+    $this->get('/laporan/formulir/99')->assertNotFound();
+});

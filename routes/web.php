@@ -188,6 +188,9 @@ Route::middleware(['auth', 'modul:laporan'])->group(function () {
     Route::get('laporan/bulanan', [LaporanController::class, 'bulanan'])->name('laporan.bulanan');
     Route::get('laporan/program/{kunci}', [LaporanController::class, 'program'])->whereNumber('kunci')->name('laporan.program');
     Route::get('laporan/program/{kunci}/cetak', [LaporanController::class, 'programCetak'])->whereNumber('kunci')->name('laporan.program.cetak');
+    Route::get('laporan/formulir/{kunci}', [LaporanController::class, 'manual'])->whereNumber('kunci')->name('laporan.manual');
+    Route::get('laporan/formulir/{kunci}/cetak', [LaporanController::class, 'manualCetak'])->whereNumber('kunci')->name('laporan.manual.cetak');
+    Route::put('laporan/formulir/{kunci}', [LaporanController::class, 'simpanManual'])->whereNumber('kunci')->name('laporan.manual.simpan');
     Route::get('laporan/mingguan', [LaporanController::class, 'mingguan'])->name('laporan.mingguan');
     Route::get('laporan/mingguan/cetak', [LaporanController::class, 'mingguanCetak'])->name('laporan.mingguan.cetak');
     Route::get('laporan/bulanan/cetak', [LaporanController::class, 'bulananCetak'])->name('laporan.bulanan.cetak');

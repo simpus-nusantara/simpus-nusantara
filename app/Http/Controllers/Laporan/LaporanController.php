@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Laporan;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\LaporanDataDasar;
+use App\Models\LaporanManual;
+use App\Support\FormulirManual;
 use App\Support\FormulirDataDasar;
 use App\Support\LaporanBulanan;
 use App\Support\LaporanProgram;
@@ -97,6 +99,70 @@ class LaporanController extends Controller
     public function mingguanCetak(Request $request): View
     {
         return view('laporan.program-cetak', $this->muatMingguan($request) + ['puskesmas' => $request->user()->puskesmas, 'petugas' => $request->user()]);
+    }
+
+    public function manual(Request $request, string $kunci): View
+    {
+        return view('laporan.manual', $this->muatManual($request, $kunci));
+    }
+
+    public function manualCetak(Request $request, string $kunci): View
+    {
+        return view('laporan.manual-cetak', $this->muatManual($request, $kunci) + ['puskesmas' => $request->user()->puskesmas, 'petugas' => $request->user()]);
+    }
+
+    public function simpanManual(Request $request, string $kunci): RedirectResponse
+    {
+        $f = FormulirManual::daftar()[$kunci] ?? abort(404);
+        $periode = $this->periodeManual($request, $f['periode']);
+        $jumlahKolom = count($f['kolom']);
+        $isi = (array) $request->input('isi', []);
+        $data = [];
+
+        if ($f['jenis'] === 'daftar') {
+            for ($r = 0; $r < $f['baris']; $r++) {
+                $baris = array_map(fn ($i) => mb_substr(trim((string) (((array) ($isi[$r] ?? []))[$i] ?? '')), 0, 200), range(0, $jumlahKolom - 1));
+                if (array_filter($baris, fn ($v) => $v !== '') !== []) {
+                    $data[$r] = $baris;
+                }
+            }
+        } else {
+            foreach (array_keys(array_values($f['bagian'])) as $b) {
+                foreach (array_keys(array_values($f['bagian'])[$b]) as $r) {
+                    foreach (range(0, $jumlahKolom - 1) as $i) {
+                        $v = ((array) ($isi["{$b}-{$r}"] ?? []))[$i] ?? '';
+                        $v = $f['jenis'] === 'angka' ? (is_numeric($v) && $v >= 0 ? (string) $v : '') : mb_substr(trim((string) $v), 0, 500);
+                        if ($v !== '') {
+                            $data["{$b}-{$r}"][$i] = $v;
+                        }
+                    }
+                }
+            }
+        }
+
+        $lap = LaporanManual::query()->updateOrCreate(['formulir' => $kunci, 'periode' => $periode], ['data' => $data, 'diisi_oleh' => $request->user()->nama]);
+        AuditLog::catat('ubah', 'Laporan Formulir '.$kunci, (string) $lap->getKey(), detail: ['periode' => $periode]);
+
+        return redirect()->route('laporan.manual', ['kunci' => $kunci, 'periode' => $periode])->with('status', "Formulir {$kunci} periode {$periode} disimpan.");
+    }
+
+    /** @return array<string, mixed> */
+    private function muatManual(Request $request, string $kunci): array
+    {
+        $f = FormulirManual::daftar()[$kunci] ?? abort(404);
+        $periode = $this->periodeManual($request, $f['periode']);
+
+        return ['kunci' => $kunci, 'f' => $f, 'periode' => $periode, 'data' => LaporanManual::query()->where('formulir', $kunci)->where('periode', $periode)->first()?->data ?? [],
+            'daftar' => FormulirManual::daftar(), 'inputPeriode' => ['bulan' => 'month', 'tahun' => 'number', 'tanggal' => 'date'][$f['periode']]];
+    }
+
+    private function periodeManual(Request $request, string $jenis): string
+    {
+        $p = (string) $request->input('periode', '');
+        $pola = ['bulan' => '/^\d{4}-(0[1-9]|1[0-2])$/', 'tahun' => '/^\d{4}$/', 'tanggal' => '/^\d{4}-\d{2}-\d{2}$/'][$jenis];
+        $awal = ['bulan' => now()->format('Y-m'), 'tahun' => now()->format('Y'), 'tanggal' => now()->toDateString()][$jenis];
+
+        return preg_match($pola, $p) ? $p : $awal;
     }
 
     /** @return array<string, mixed> */

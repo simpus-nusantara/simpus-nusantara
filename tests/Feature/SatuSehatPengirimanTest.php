@@ -382,8 +382,10 @@ test('dashboard monitoring menampilkan 19 kartu FHIR dan terisolasi antar puskes
         'sub_kunci' => '',
         'satusehat_id' => 'ENC-AAA-111',
         'status' => SatuSehatResource::STATUS_TERKIRIM,
-        'terkirim_at' => now(),
+        'terkirim_at' => now()->utc(),
     ]);
+    // Controller memakai UTC untuk rentang tanggal, sedangkan tes memakai zona WIB; samakan agar tidak gagal setelah pukul 17.00 WIB.
+    SatuSehatResource::query()->toBase()->update(['updated_at' => now()->utc(), 'created_at' => now()->utc()]);
 
     $this->get('/konfigurasi/satusehat-monitoring')
         ->assertOk()
