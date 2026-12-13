@@ -97,8 +97,12 @@ Jangan menyertakan data pasien asli, kredensial, atau file `.env` dalam issue ma
 
 ## Maintainer
 
-- **Nuris Akbar** ([@nurisakbar](https://github.com/nurisakbar))
-- Repositori: [github.com/simpus-nusantara/simpus-nusantara](https://github.com/simpus-nusantara/simpus-nusantara)
+<a href="https://github.com/nurisakbar"><img src="https://github.com/nurisakbar.png?size=120" alt="Nuris Akbar" width="120" align="left" hspace="12"></a>
+
+**Nuris Akbar** ([@nurisakbar](https://github.com/nurisakbar))<br>
+Repositori: [github.com/simpus-nusantara/simpus-nusantara](https://github.com/simpus-nusantara/simpus-nusantara)
+
+<br clear="left">
 
 ## Lisensi
 
