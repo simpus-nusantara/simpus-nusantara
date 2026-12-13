@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Maskot Simpus Nusantara Ceria.png" alt="Maskot SIMPUS Nusantara Ceria" width="280">
+  <img src="public/SIMPUS%20Nusantara%20Across%20Every%20Screen.png" alt="SIMPUS Nusantara di HP, laptop, dan tablet" width="900">
 </p>
 
 <h1 align="center">SIMPUS Nusantara</h1>
