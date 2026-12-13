@@ -6,7 +6,14 @@
 
 <p align="center">Sistem informasi puskesmas dan rekam medis elektronik, dari pendaftaran sampai laporan ke Dinas Kesehatan.</p>
 
+<p align="center">
+  <a href="LICENSE"><img alt="Lisensi AGPL-3.0" src="https://img.shields.io/badge/lisensi-AGPL--3.0-blue.svg"></a>
+  <img alt="Open source" src="https://img.shields.io/badge/open%20source-ya-brightgreen.svg">
+</p>
+
 ## Tentang
+
+**SIMPUS Nusantara adalah proyek open source** berlisensi [GNU AGPL-3.0](LICENSE). Siapa pun boleh memakai, mempelajari, mengubah, dan membagikannya, termasuk puskesmas, dinas kesehatan, dan pengembang. Jika Anda menjalankan versi yang sudah diubah sebagai layanan di jaringan, kode sumber hasil perubahannya wajib tersedia bagi penggunanya.
 
 SIMPUS Nusantara membantu puskesmas mengelola alur pelayanan pasien dalam satu aplikasi web: pendaftaran, antrean poli, pemeriksaan dokter, laboratorium, farmasi, kasir, hingga laporan sesuai Permenkes Nomor 31 Tahun 2019 tentang Sistem Informasi Puskesmas. Satu instalasi dapat melayani banyak puskesmas, dan data setiap puskesmas terisolasi satu sama lain.
 
@@ -77,6 +84,20 @@ composer test   # seluruh tes
 ```
 
 Konvensi kode ada di [AGENTS.md](AGENTS.md): controller tipis, validasi di Form Request, istilah domain berbahasa Indonesia, dan setiap fitur disertai tes, termasuk isolasi data antar puskesmas.
+
+## Berkontribusi
+
+Kontribusi sangat diterima, baik laporan masalah (issue), usulan fitur, maupun pull request.
+
+1. Fork repositori ini dan buat branch dari `main`.
+2. Ikuti konvensi di [AGENTS.md](AGENTS.md), sertakan tes untuk setiap perubahan, lalu jalankan `composer lint` dan `composer test`.
+3. Kirim pull request dengan deskripsi singkat tentang apa dan mengapa.
+
+Jangan menyertakan data pasien asli, kredensial, atau file `.env` dalam issue maupun pull request.
+
+## Lisensi
+
+Dirilis di bawah [GNU Affero General Public License v3.0 atau yang lebih baru](LICENSE).
 
 ## Acuan
 
