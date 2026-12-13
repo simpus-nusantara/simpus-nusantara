@@ -17,6 +17,23 @@
 
 SIMPUS Nusantara membantu puskesmas mengelola alur pelayanan pasien dalam satu aplikasi web: pendaftaran, antrean poli, pemeriksaan dokter, laboratorium, farmasi, kasir, hingga laporan sesuai Permenkes Nomor 31 Tahun 2019 tentang Sistem Informasi Puskesmas. Satu instalasi dapat melayani banyak puskesmas, dan data setiap puskesmas terisolasi satu sama lain.
 
+## Coba demo
+
+Demo bisa diakses di **http://103.219.251.105:8090/login** (alamat `demo.simpusnusantara.id` menyusul setelah DNS aktif). Login memakai **email**:
+
+| Peran | Email | Password | Modul |
+| --- | --- | --- | --- |
+| Admin | `admin@simpus.test` | `admin123` | Semua modul |
+| Loket | `loket1@simpus.test` | `simpus123` | Pendaftaran, layar antrean |
+| Perawat | `sari.b@simpus.test` | `simpus123` | Antrean, pemeriksaan |
+| Dokter | `rina.k@simpus.test` | `simpus123` | Antrean, pemeriksaan |
+| Laboratorium | `lab1@simpus.test` | `simpus123` | Laboratorium |
+| Apotek | `dian.a@simpus.test` | `simpus123` | Farmasi dan stok |
+| Kasir | `kasir1@simpus.test` | `simpus123` | Kasir |
+| Kepala Puskesmas | `kepala1@simpus.test` | `simpus123` | Laporan |
+
+Demo berisi 700 pasien dan 100 kunjungan contoh dengan berbagai status. Semua data fiktif, dan demo dapat di-reset sewaktu-waktu. **Jangan memasukkan data pasien asli.**
+
 ## Alur pelayanan
 
 ```
