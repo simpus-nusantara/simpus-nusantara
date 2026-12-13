@@ -5,11 +5,16 @@ use App\Http\Controllers\Antrean\LayarController;
 use App\Http\Controllers\AuditTrailController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LupaPasswordController;
+use App\Http\Controllers\Farmasi\MutasiController;
+use App\Http\Controllers\Farmasi\OpnameController;
+use App\Http\Controllers\Farmasi\PenerimaanController;
 use App\Http\Controllers\Farmasi\ResepController;
+use App\Http\Controllers\Farmasi\StokObatController;
 use App\Http\Controllers\Kasir\PembayaranController;
+use App\Http\Controllers\Kasir\TutupKasirController;
 use App\Http\Controllers\Lab\LabPermintaanController;
-use App\Http\Controllers\Laporan\LaporanController;
 use App\Http\Controllers\Lab\LabTindakanController;
+use App\Http\Controllers\Laporan\LaporanController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\Master\BpjsController;
 use App\Http\Controllers\Master\GudangController;
@@ -49,7 +54,7 @@ Route::middleware('auth')->group(function () {
 
     // Halaman sementara. Ganti satu per satu saat modulnya dibuat.
     foreach (Modul::cases() as $modul) {
-        if (! in_array($modul, [Modul::Log, Modul::Konfigurasi, Modul::Pendaftaran, Modul::Antrean, Modul::Display, Modul::Farmasi, Modul::Pemeriksaan, Modul::Lab, Modul::Laporan], true)) {
+        if (! in_array($modul, [Modul::Log, Modul::Konfigurasi, Modul::Pendaftaran, Modul::Antrean, Modul::Display, Modul::Farmasi, Modul::Pemeriksaan, Modul::Lab, Modul::Laporan, Modul::Kasir], true)) {
             Route::view("modul/{$modul->value}", 'belum-tersedia', ['modul' => $modul])
                 ->middleware("modul:{$modul->value}")
                 ->name("modul.{$modul->value}");
@@ -62,6 +67,8 @@ $master = function () {
     Route::get('/', 'index')->name('index');
     Route::post('/', 'store')->name('store');
     Route::get('ekspor', 'ekspor')->name('ekspor');
+    Route::get('templat', 'templat')->name('templat');
+    Route::post('impor', 'impor')->name('impor');
     Route::post('hapus', 'hapusBanyak')->name('hapus');
     Route::put('{id}', 'update')->name('update');
     Route::post('{id}/arsip', 'arsip')->name('arsip');
@@ -151,10 +158,22 @@ Route::middleware(['auth', 'modul:farmasi'])->group(function () use ($master) {
     Route::get('modul/farmasi', [ResepController::class, 'index'])->name('modul.farmasi');
     Route::get('farmasi/resep-masuk', [ResepController::class, 'index'])->name('farmasi.resep');
     Route::post('farmasi/resep-masuk/{id}/serah', [ResepController::class, 'serahkan'])->name('farmasi.resep.serah');
-    foreach ([
-        'distribusi' => ['distribusi-barang', 'Distribusi Barang'], 'opname' => ['stock-opname', 'Stock Opname'], 'penerimaan' => ['penerimaan-barang', 'Penerimaan Barang']] as $nama => [$jalur, $halaman]) {
-        Route::view("farmasi/{$jalur}", 'farmasi.belum', ['halaman' => $halaman])->name("farmasi.{$nama}");
+    Route::get('farmasi/data-obat/{id}/stok', StokObatController::class)->name('farmasi.stok');
+    Route::prefix('farmasi/penerimaan-barang')->name('farmasi.penerimaan')->controller(PenerimaanController::class)->group(function () {
+        Route::get('/', 'index')->name('');
+        Route::get('baru', 'create')->name('.create');
+        Route::post('/', 'store')->name('.store');
+        Route::get('{id}', 'show')->name('.show');
+    });
+    foreach (['mutasi' => ['farmasi/mutasi-barang', MutasiController::class], 'opname' => ['farmasi/stock-opname', OpnameController::class]] as $nama => [$jalur, $kelas]) {
+        Route::prefix($jalur)->name("farmasi.{$nama}")->controller($kelas)->group(function () {
+            Route::get('/', 'index')->name('');
+            Route::get('baru', 'create')->name('.create');
+            Route::post('/', 'store')->name('.store');
+            Route::get('{id}', 'show')->name('.show');
+        });
     }
+    Route::view('farmasi/distribusi-barang', 'farmasi.belum', ['halaman' => 'Distribusi Barang'])->name('farmasi.distribusi');
 });
 
 Route::middleware(['auth', 'modul:antrean'])->group(function () {
@@ -176,6 +195,12 @@ Route::middleware(['auth', 'modul:pemeriksaan'])->group(function () {
 });
 
 Route::middleware(['auth', 'modul:kasir'])->group(function () {
+    Route::get('modul/kasir', [PembayaranController::class, 'antrean'])->name('modul.kasir');
+    Route::get('kasir/antrean', [PembayaranController::class, 'antrean'])->name('kasir.antrean');
+    Route::get('kasir/riwayat', [PembayaranController::class, 'riwayat'])->name('kasir.riwayat');
+    Route::post('kasir/pembayaran/{id}/batal', [PembayaranController::class, 'batal'])->name('kasir.batal');
+    Route::get('kasir/tutup', [TutupKasirController::class, 'index'])->name('kasir.tutup');
+    Route::post('kasir/tutup', [TutupKasirController::class, 'store'])->name('kasir.tutup.simpan');
     Route::post('kasir/bayar/{id}', [PembayaranController::class, 'bayar'])->name('kasir.bayar');
     Route::get('kasir/kwitansi/{id}', [PembayaranController::class, 'kwitansi'])->name('kasir.kwitansi');
 });

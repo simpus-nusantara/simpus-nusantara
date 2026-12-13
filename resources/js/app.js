@@ -13,10 +13,12 @@ import kunjunganDaftar from './kunjungan-daftar';
 import jadwal from './jadwal';
 import wilayah from './wilayah';
 import pilihCari from './pilih-cari';
+import pilihBarang from './pilih-barang';
 import asesmen from './asesmen';
 import pemeriksaan from './pemeriksaan';
 
 window.Alpine = Alpine;
+pilihBarang(Alpine);
 Alpine.data('kunjunganBaru', kunjunganBaru);
 Alpine.data('rujukInternal', rujukInternal);
 Alpine.data('pasienForm', pasienForm);

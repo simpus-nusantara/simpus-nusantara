@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Reader\XLSX\Reader;
@@ -192,7 +192,7 @@ class PasienExcelController extends Controller
      */
     private function baris(array $nilai): Row
     {
-        return new Row(array_map(fn (string $v) => Cell::fromValue($v), $nilai));
+        return new Row(array_map(fn (string $v) => new StringCell($v, null), $nilai));
     }
 
     private function gayaJudul(): Style

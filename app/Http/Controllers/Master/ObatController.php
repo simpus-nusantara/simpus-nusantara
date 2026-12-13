@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Models\GudangItem;
 use App\Models\Obat;
 use Illuminate\Database\Eloquent\Model;
 
@@ -17,9 +18,13 @@ class ObatController extends MasterController
 
     protected const REFERENSI = 'Obat';
 
+    public const EKSPOR = true;
+
+    public const IMPOR = true;
+
     protected const UNIK = ['kode'];
 
-    protected const GRID = 'grid-cols-[44px_130px_minmax(0,1.6fr)_100px_190px_100px_110px_80px_90px_220px]';
+    protected const GRID = 'grid-cols-[44px_130px_minmax(0,1.6fr)_100px_190px_100px_110px_80px_100px_90px_290px]';
 
     protected const CATATAN = 'Barang yang diarsipkan tidak muncul lagi sebagai pilihan baru.';
 
@@ -43,6 +48,20 @@ class ObatController extends MasterController
         ];
     }
 
+    /** Total stok semua gudang per obat (satuan terkecil), dimuat sekali per permintaan. @return array<string, int> */
+    private function stok(): array
+    {
+        return $this->stokCache ??= GudangItem::query()->selectRaw('obat_id, sum(stok) as total')->groupBy('obat_id')->pluck('total', 'obat_id')->map(fn ($n) => (int) $n)->all();
+    }
+
+    /** @var array<string, int>|null */
+    private ?array $stokCache = null;
+
+    protected function contohImpor(): array
+    {
+        return ['kode' => 'OB-000123', 'kfa' => '', 'nama' => 'Paracetamol 500 mg', 'sediaan' => 'Tablet', 'tipe' => 'Obat', 'satuan_besar' => 'Box', 'isi' => '100', 'satuan_kecil' => 'Tablet', 'stok_minimum' => '200'];
+    }
+
     protected function tabel(): array
     {
         return [
@@ -53,8 +72,15 @@ class ObatController extends MasterController
             'stok_minimum' => ['label' => 'Stok Min', 'urut' => 'stok_minimum', 'num' => true],
             'kfa' => ['label' => 'Kode KFA', 'urut' => 'kfa'],
             'tipe' => ['label' => 'Tipe', 'urut' => 'tipe'],
+            'stok' => ['label' => 'Stok', 'urut' => '(select coalesce(sum(gi.stok), 0) from gudang_item gi where gi.obat_id = obat.id)', 'num' => true, 'teks' => fn (Model $o) => number_format($this->stok()[$o->getKey()] ?? 0, 0, ',', '.')],
             '_status' => $this->statusKolom(),
         ];
+    }
+
+    /** @return array{0: string, 1: string, 2: string} */
+    protected function tautan(Model $baris): array
+    {
+        return ['Stok', route('farmasi.stok', $baris->getKey()), 'fa-boxes-stacked'];
     }
 
     /** @return array{0: string, 1: array<string, string>} */

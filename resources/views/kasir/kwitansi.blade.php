@@ -56,6 +56,9 @@
     </div>
 
     <h1>KWITANSI</h1>
+    @if ($bayar->batal_at)
+        <div style="margin:6px 0;padding:6px;border:2px solid #b42318;color:#b42318;text-align:center;font-weight:700;letter-spacing:2px">DIBATALKAN — {{ $bayar->batal_at->format('d-m-Y H:i') }} — {{ $bayar->batal_alasan }}</div>
+    @endif
     <div class="sub">No. {{ $bayar->no_kwitansi }}</div>
 
     <table class="info">
@@ -93,7 +96,7 @@
     <div class="terbilang">Terbilang: <b>{{ ucfirst($terbilang) }}</b></div>
 
     <div class="ttd">
-        <div><span class="lunas">LUNAS</span></div>
+        <div>@unless ($bayar->batal_at)<span class="lunas">LUNAS</span>@endunless</div>
         <div>
             {{ $puskesmas->nama }}, {{ $bayar->dibayar_at->translatedFormat('d M Y') }}<br>
             Kasir,

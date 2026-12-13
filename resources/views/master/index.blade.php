@@ -20,6 +20,9 @@
             @if ($ekspor ?? false)
                 <a class="btn" href="{{ route('master.'.$slug.'.ekspor', array_filter(['q' => $q, 'tab' => $tab, 'arsip' => $arsip ? 1 : null])) }}"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Export Excel</a>
             @endif
+            @if ($impor ?? false)
+                <button type="button" class="btn" @click="$dispatch('impor-master')"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i> Import Excel</button>
+            @endif
             @if ($referensi)
                 <button type="button" class="btn" @click="$dispatch('referensi-pcare')"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i> Referensi {{ $referensi }} PCare</button>
             @endif
@@ -37,6 +40,10 @@
 
         @if ($slug === 'nakes')
             <form id="sinkron-satusehat" method="POST" action="{{ route('master.nakes.satusehat') }}">@csrf</form>
+        @endif
+
+        @if ($impor ?? false)
+            <x-impor-master :slug="$slug" :entitas="$entitas" />
         @endif
 
         @if ($referensi)
@@ -90,7 +97,7 @@
                             @endforeach
                             <div class="gc act">
                                 @if ($b['tautan'])
-                                    <a class="btn sm p" href="{{ $b['tautan'][1] }}"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> {{ $b['tautan'][0] }}</a>
+                                    <a class="btn sm p" href="{{ $b['tautan'][1] }}"><i class="fa-solid {{ $b['tautan'][2] ?? 'fa-calendar-check' }}" aria-hidden="true"></i> {{ $b['tautan'][0] }}</a>
                                 @endif
                                 <button type="button" class="btn sm" @click="ubah(@js($b['id']))"><i class="fa-solid fa-pen" aria-hidden="true"></i> Ubah</button>
                                 <button type="button" class="btn sm d" @click="hapus([@js($b['id'])])"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Hapus</button>

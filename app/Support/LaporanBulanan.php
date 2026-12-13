@@ -75,7 +75,7 @@ class LaporanBulanan
         $penyakit = collect($penyakit)->map(fn ($r) => $r + ['total' => $r['L'] + $r['P']])->sortByDesc('total')->values();
 
         $obat = Pemeriksaan::query()->whereBetween('obat_diserahkan_at', [$awal->copy()->startOfDay(), $akhir->copy()->endOfDay()])->count();
-        $bayar = Pembayaran::query()->whereBetween('dibayar_at', [$awal->copy()->startOfDay(), $akhir->copy()->endOfDay()])->get(['metode', 'total']);
+        $bayar = Pembayaran::query()->aktif()->whereBetween('dibayar_at', [$awal->copy()->startOfDay(), $akhir->copy()->endOfDay()])->get(['metode', 'total']);
 
         return [
             'bulan' => $bulan,

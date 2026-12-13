@@ -11,13 +11,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Writer\XLSX\Writer;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * CRUD bersama untuk data master: satu halaman daftar dengan form dalam modal.
@@ -54,6 +57,11 @@ abstract class MasterController extends Controller
     /** Tampilkan tombol Export Excel di daftar. */
     public const EKSPOR = false;
 
+    /** Tampilkan tombol Impor Excel (dan templat) di daftar. */
+    public const IMPOR = false;
+
+    private const MAKS_BARIS_IMPOR = 2000;
+
     /**
      * Isian form: nama => label, rules, dan opsional type (text|number|date|chips|select), options, ph, full, def.
      *
@@ -85,9 +93,9 @@ abstract class MasterController extends Controller
     }
 
     /**
-     * Tombol tambahan di kolom aksi: [label, url].
+     * Tombol tambahan di kolom aksi: [label, url, ikon (opsional)].
      *
-     * @return array{0: string, 1: string}|null
+     * @return array{0: string, 1: string, 2?: string}|null
      */
     protected function tautan(Model $baris): ?array
     {
@@ -169,6 +177,7 @@ abstract class MasterController extends Controller
             'catatan' => static::CATATAN,
             'referensi' => static::REFERENSI,
             'ekspor' => static::EKSPOR,
+            'impor' => static::IMPOR,
             'kolom' => $kolom,
             'tabel' => $tabel,
             'baris' => $baris,
@@ -223,11 +232,156 @@ abstract class MasterController extends Controller
                         $nilai[] = (string) ($def['options'][$v] ?? $v);
                     }
                     $nilai[] = $arsip ? static::ARSIP_KATA : 'Aktif';
-                    $w->addRow(new Row(array_map(fn (string $v) => Cell::fromValue($v), $nilai)));
+                    $w->addRow(new Row(array_map(fn (string $v) => new StringCell($v, null), $nilai)));
                 });
 
             $w->close();
         }, static::SLUG.'-'.now()->format('Ymd-His').'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    /**
+     * Baris contoh pada templat impor: nama kolom => isian.
+     *
+     * @return array<string, string>
+     */
+    protected function contohImpor(): array
+    {
+        return [];
+    }
+
+    /** Templat impor: judul kolom sama dengan form, ditambah satu baris contoh. */
+    public function templat(): StreamedResponse
+    {
+        abort_unless(static::IMPOR, 404);
+        $kolom = $this->kolom();
+
+        return response()->streamDownload(function () use ($kolom) {
+            $w = new Writer;
+            $w->openToFile('php://output');
+            $w->addRow(Row::fromValues(array_column($kolom, 'label'), (new Style)->setFontBold()));
+            $contoh = $this->contohImpor();
+            $contoh && $w->addRow(new Row(array_map(fn (string $nama) => new StringCell($contoh[$nama] ?? '', null), array_keys($kolom))));
+            $w->close();
+        }, 'templat-impor-'.static::SLUG.'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    /** Impor dari Excel: baris tidak valid dilewati, sisanya disimpan. Berkas hasil ekspor juga bisa dipakai. */
+    public function impor(Request $request): RedirectResponse
+    {
+        abort_unless(static::IMPOR, 404);
+        $request->validate(['berkas' => ['required', 'file', 'mimes:xlsx', 'max:5120']], [
+            'berkas.required' => 'Pilih berkas Excel (.xlsx) terlebih dahulu.',
+            'berkas.mimes' => 'Berkas harus berformat .xlsx.',
+            'berkas.max' => 'Ukuran berkas maksimal 5 MB.',
+        ]);
+
+        $kolom = $this->kolom();
+
+        try {
+            $baris = $this->bacaImpor($request->file('berkas')->getRealPath(), $kolom);
+        } catch (Throwable) {
+            return back()->with('galat', 'Berkas tidak dapat dibaca. Gunakan templat impor.');
+        }
+
+        if ($baris === null) {
+            return back()->with('galat', 'Judul kolom tidak sesuai. Unduh templat impor dan isi sesuai kolomnya.');
+        }
+
+        if (count($baris) > self::MAKS_BARIS_IMPOR) {
+            return back()->with('galat', 'Maksimal '.self::MAKS_BARIS_IMPOR.' baris per impor.');
+        }
+
+        $pesan = (new MasterRequest)->messages();
+        $atribut = array_map(fn (array $k) => $k['label'], $kolom);
+        $galat = [];
+        $masuk = 0;
+
+        DB::transaction(function () use ($baris, $pesan, $atribut, &$galat, &$masuk) {
+            foreach ($baris as [$nomor, $isi]) {
+                $v = Validator::make($isi, $this->aturan(null), $pesan, $atribut);
+
+                if ($v->fails()) {
+                    $galat[] = "Baris {$nomor}: ".$v->errors()->first();
+
+                    continue;
+                }
+
+                static::KELAS::create($v->validated());
+                $masuk++;
+            }
+        });
+
+        AuditLog::catat('impor', static::JUDUL, 'excel', detail: ['masuk' => $masuk, 'ditolak' => count($galat)]);
+        $ringkas = array_slice($galat, 0, 15);
+        $sisa = count($galat) - count($ringkas);
+        $teks = "{$masuk} data diimpor".($galat ? ', '.count($galat).' baris dilewati' : '').'.';
+
+        return back()->with($masuk > 0 ? 'status' : 'galat', $teks)
+            ->with('galat_impor', $sisa > 0 ? [...$ringkas, "…dan {$sisa} baris lainnya."] : $ringkas);
+    }
+
+    /**
+     * Baca lembar pertama. Null bila ada kolom wajib yang judulnya tidak ditemukan.
+     *
+     * @param  array<string, array<string, mixed>>  $kolom
+     * @return list<array{int, array<string, string>}>|null
+     */
+    private function bacaImpor(string $path, array $kolom): ?array
+    {
+        $norm = fn (mixed $v): string => mb_strtolower(trim((string) $v));
+        $label = [];
+        foreach ($kolom as $nama => $def) {
+            $label[$norm($def['label'])] = $nama;
+        }
+
+        $reader = new Reader;
+        $reader->open($path);
+        $hasil = [];
+        $peta = null;
+
+        foreach ($reader->getSheetIterator() as $sheet) {
+            foreach ($sheet->getRowIterator() as $i => $row) {
+                $sel = $row->toArray();
+
+                if ($peta === null) {
+                    $peta = [];
+                    foreach ($sel as $idx => $judul) {
+                        isset($label[$norm($judul)]) && $peta[$idx] = $label[$norm($judul)];
+                    }
+                    $hilang = array_filter(array_keys($kolom), fn (string $n) => ! in_array($n, $peta, true) && in_array('required', $kolom[$n]['rules'], true));
+
+                    if ($hilang) {
+                        $peta = null;
+                        break;
+                    }
+
+                    continue;
+                }
+
+                $isi = array_fill_keys(array_keys($kolom), '');
+                foreach ($peta as $idx => $nama) {
+                    $v = $sel[$idx] ?? '';
+                    $v = is_float($v) && floor($v) === $v ? (string) (int) $v : trim((string) ($v instanceof \DateTimeInterface ? $v->format('Y-m-d') : $v));
+                    // Pilihan boleh ditulis sebagai nilai atau label, tanpa membedakan huruf besar-kecil.
+                    foreach ($kolom[$nama]['options'] ?? [] as $kunci => $teks) {
+                        if ($norm($v) === $norm($kunci) || $norm($v) === $norm($teks)) {
+                            $v = (string) $kunci;
+                        }
+                    }
+                    $isi[$nama] = $v;
+                }
+
+                if (implode('', $isi) !== '') {
+                    $hasil[] = [$i, $isi];
+                }
+            }
+
+            break;
+        }
+
+        $reader->close();
+
+        return $peta === null ? null : $hasil;
     }
 
     public function store(MasterRequest $request): RedirectResponse

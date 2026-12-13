@@ -7,10 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Jobs\KirimSatuSehatJob;
 use App\Models\AuditLog;
 use App\Models\Gudang;
-use App\Models\GudangItem;
 use App\Models\Kunjungan;
 use App\Models\Nakes;
 use App\Models\Pemeriksaan;
+use App\Support\StokGudang;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -50,12 +50,7 @@ class ResepController extends Controller
             $kurang = 0;
 
             foreach ($pemeriksaan->getAttribute('resep') as $item) {
-                $stok = $gudang ? GudangItem::query()->where('gudang_id', $gudang)->where('obat_id', $item['obat_id'])->lockForUpdate()->first() : null;
-
-                if ($stok) {
-                    $kurang += (int) $stok->getAttribute('stok') < $item['qty'] ? 1 : 0;
-                    $stok->update(['stok' => max(0, (int) $stok->getAttribute('stok') - (int) $item['qty'])]);
-                }
+                $kurang += $gudang && StokGudang::keluarOtomatis($gudang, $item['obat_id'], (int) $item['qty']) ? 1 : 0;
             }
 
             $tahap = $pemeriksaan->tahapSetelahLayanan((string) $kunjungan->jaminan);

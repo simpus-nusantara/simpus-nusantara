@@ -58,7 +58,7 @@ class Kunjungan extends Model
     /** @return HasOne<Pembayaran, $this> */
     public function pembayaran(): HasOne
     {
-        return $this->hasOne(Pembayaran::class);
+        return $this->hasOne(Pembayaran::class)->whereNull('batal_at');
     }
 
     /** @return BelongsTo<Pasien, $this> */
