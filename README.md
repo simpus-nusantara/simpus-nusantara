@@ -95,6 +95,11 @@ Kontribusi sangat diterima, baik laporan masalah (issue), usulan fitur, maupun p
 
 Jangan menyertakan data pasien asli, kredensial, atau file `.env` dalam issue maupun pull request.
 
+## Maintainer
+
+- **Nuris Akbar** ([@nurisakbar](https://github.com/nurisakbar))
+- Repositori: [github.com/simpus-nusantara/simpus-nusantara](https://github.com/simpus-nusantara/simpus-nusantara)
+
 ## Lisensi
 
 Dirilis di bawah [GNU Affero General Public License v3.0 atau yang lebih baru](LICENSE).
