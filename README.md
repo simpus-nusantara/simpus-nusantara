@@ -53,7 +53,31 @@ Hak akses diatur per peran: Admin, Loket, Perawat, Dokter, Lab, Apotek, Kasir, d
 
 ## Integrasi SatuSehat
 
-Kunjungan dapat dikirim ke SatuSehat (FHIR R4): Encounter, Observation (tanda vital dan hasil lab), Condition, Procedure, ServiceRequest, Specimen, DiagnosticReport, Medication, MedicationRequest, MedicationDispense, dan ClinicalImpression. Status pengiriman dipantau di halaman monitoring, dan pengiriman yang gagal dapat diulang. Kode terminologi (LOINC, KFA, ICD-9/10) harus valid di lingkungan tujuan.
+Kunjungan dikirim ke SatuSehat (FHIR R4) sesuai urutan ketergantungan resource. Pengiriman sudah mencakup **11 resource**:
+
+| Kelompok | Resource |
+| --- | --- |
+| Kunjungan dan klinis | Encounter, Observation (tanda vital), Condition (diagnosa), Procedure (tindakan), ClinicalImpression |
+| Laboratorium | ServiceRequest, Specimen, Observation (hasil per parameter), DiagnosticReport |
+| Farmasi | Medication, MedicationRequest, MedicationDispense |
+
+- IHS pasien dan tenaga kesehatan dicari otomatis lewat NIK. Lokasi (Location) poli dan gudang bisa disinkronkan.
+- Halaman monitoring menyiapkan **19 jenis resource**. Delapan di antaranya belum dikirim: Composition, AllergyIntolerance, ImagingStudy, Immunization, QuestionnaireResponse, MedicationStatement, CarePlan, dan EpisodeOfCare.
+- Setiap resource punya status terkirim, gagal, atau dilewati. Pengiriman yang gagal bisa diulang per kunjungan, dan kirim ulang tidak membuat data ganda.
+- Kode terminologi (LOINC, KFA, ICD-9/ICD-10) harus valid di lingkungan tujuan. Pemetaan LOINC lab dan KFA obat diisi lewat master data.
+
+## Bridging BPJS (PCare dan Antrean FKTP)
+
+Kredensial BPJS (Cons ID, secret key, user key PCare dan Antrol, kode PPK) diatur per puskesmas di Konfigurasi, lengkap dengan uji koneksi.
+
+**Sudah ada**
+- **Cek peserta:** saat mendaftarkan pasien, data peserta diambil dari PCare lewat NIK atau No. Kartu. Nama, jenis kelamin, tanggal lahir, golongan darah, dan status aktif terisi otomatis.
+- **Referensi PCare:** poli, dokter, tindakan, dan obat (DPHO) dapat ditarik lalu diterapkan ke master data, sehingga poli dan nakes punya kode BPJS.
+- **Jadwal dokter (HFIS):** jadwal praktik 7 hari dari Antrean FKTP bisa ditarik dan diterapkan ke jadwal nakes.
+
+**Belum ada**
+- Pengiriman pendaftaran, kunjungan, dan pelayanan ke PCare.
+- **Mobile JKN:** pengiriman antrean (tambah antrean, update status, batal) ke Antrean FKTP. Yang tersedia baru kredensial dan uji koneksi Antrol, serta penarikan jadwal dokter. Status "Belum Check-in" pada daftar kunjungan sudah disiapkan, tetapi belum terhubung ke pendaftaran dari Mobile JKN.
 
 ## Teknologi
 
