@@ -19,7 +19,7 @@ SIMPUS Nusantara membantu puskesmas mengelola alur pelayanan pasien dalam satu a
 
 ## Coba demo
 
-Demo bisa diakses di **http://103.219.251.105:8090/login** (alamat `demo.simpusnusantara.id` menyusul setelah DNS aktif). Login memakai **email**:
+Demo bisa diakses di **https://demo.simpusnusantara.id/login**. Login memakai **email**:
 
 | Peran | Email | Password | Modul |
 | --- | --- | --- | --- |
