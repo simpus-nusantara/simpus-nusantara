@@ -32,7 +32,7 @@
 
         @foreach ($tes as $i => $t)
             <section class="rounded-lg border border-[#D9DFE5] bg-white">
-                <div class="flex items-center justify-between gap-3 border-l-4 border-[#714B67] bg-[#F7F8FB] px-5 py-2">
+                <div class="flex items-center justify-between gap-3 border-l-4 border-[#15803D] bg-[#F7F8FB] px-5 py-2">
                     <h2 class="m-0 text-[16px] font-bold uppercase">{{ $t['nama'] }}</h2>
                     <span class="flex items-center gap-2">@if (! empty($t['petugas']))<span class="muted text-[13px]">Diisi oleh {{ $t['petugas'] }}{{ ! empty($t['waktu_hasil']) ? ' · '.$t['waktu_hasil'] : '' }}</span>@endif<span class="badge {{ ($t['status'] ?? '') === 'Selesai' ? 'b-g' : 'b-o' }}">{{ $t['status'] ?? 'Menunggu' }}</span></span>
                 </div>

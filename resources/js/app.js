@@ -4,6 +4,7 @@ import Alpine from 'alpinejs';
 
 import kunjunganBaru from './kunjungan-baru';
 import rujukInternal from './rujuk-internal';
+import rujukVertikal from './rujuk-vertikal';
 import pasienForm from './pasien-form';
 import { hfis, rahasia, referensi } from './bpjs';
 import ujiKoneksi from './uji-koneksi';
@@ -21,6 +22,7 @@ window.Alpine = Alpine;
 pilihBarang(Alpine);
 Alpine.data('kunjunganBaru', kunjunganBaru);
 Alpine.data('rujukInternal', rujukInternal);
+Alpine.data('rujukVertikal', rujukVertikal);
 Alpine.data('pasienForm', pasienForm);
 Alpine.data('hfis', hfis);
 Alpine.data('rahasia', rahasia);

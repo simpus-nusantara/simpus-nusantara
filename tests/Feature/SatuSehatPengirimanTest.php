@@ -20,8 +20,11 @@ use App\Models\SatuSehatResource;
 use App\Models\Tarif;
 use App\Models\User;
 use App\SatuSehat\Client;
+use App\SatuSehat\Pasien as SatuSehatPasien;
 use App\SatuSehat\PengirimKunjungan;
+use App\SatuSehat\Token;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -412,4 +415,41 @@ test('dashboard monitoring menampilkan 19 kartu FHIR dan terisolasi antar puskes
     $loket = User::factory()->create(['peran' => Peran::Loket, 'puskesmas_id' => $this->admin->puskesmas_id]);
     Context::add('puskesmas_id', $this->admin->puskesmas_id);
     $this->actingAs($loket)->get('/konfigurasi/satusehat-monitoring')->assertForbidden();
+});
+
+test('pencarian pasien SatuSehat mengulang dengan token baru saat token cache ditolak 401', function () {
+    $integrasi = Integrasi::create(['jenis' => 'satusehat', 'pengaturan' => ['status' => 'Aktif', 'environment' => 'Development', 'organization_id' => 'ORG1'], 'rahasia' => ['client_id' => 'c', 'secret_key' => 's']]);
+    Cache::put(Token::kunci($integrasi), 'token-basi', 600);
+
+    Http::fake(function ($request) {
+        if (str_contains($request->url(), 'accesstoken')) {
+            return Http::response(['access_token' => 'token-baru']);
+        }
+
+        return $request->hasHeader('Authorization', 'Bearer token-baru')
+            ? Http::response(['entry' => []])
+            : Http::response(['issue' => [['details' => ['text' => 'Invalid Access Token.']]]], 401);
+    });
+
+    expect(SatuSehatPasien::cari($integrasi, ['nik' => '3602186801980001']))->toBe(['pasien' => []]);
+});
+
+test('pencarian pasien SatuSehat mengirim NIK bersama nama, tanggal lahir & jenis kelamin, lalu jatuh ke NIK saja bila kosong', function () {
+    $integrasi = Integrasi::create(['jenis' => 'satusehat', 'pengaturan' => ['status' => 'Aktif', 'environment' => 'Development', 'organization_id' => 'ORG1'], 'rahasia' => ['client_id' => 'c', 'secret_key' => 's']]);
+    $kueri = [];
+
+    Http::fake(function ($request) use (&$kueri) {
+        if (str_contains($request->url(), 'accesstoken')) {
+            return Http::response(['access_token' => 't']);
+        }
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $q);
+        $kueri[] = array_keys($q);
+
+        return Http::response(['entry' => isset($q['name']) ? [] : [['resource' => ['id' => 'IHS1']]]]);
+    });
+
+    $hasil = SatuSehatPasien::cari($integrasi, ['nik' => '3602186801980001', 'nama' => 'SITI ROSITA', 'tgl_lahir' => '1998-01-28', 'jk' => 'P']);
+
+    expect($kueri)->toBe([['name', 'birthdate', 'gender', 'identifier'], ['identifier']])
+        ->and($hasil['pasien'][0]['ihs'])->toBe('IHS1');
 });

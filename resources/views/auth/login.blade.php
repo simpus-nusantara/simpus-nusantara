@@ -28,6 +28,13 @@
                 <button type="button" class="lg-eye" @click="lihat = !lihat" x-text="lihat ? 'Sembunyikan' : 'Tampilkan'">Tampilkan</button>
             </div>
         </div>
+        <div x-data="{ t: Date.now() }">
+            <div class="flex items-center gap-3">
+                <img class="h-[76px] w-[220px] rounded-md border border-[#d9dee3]" :src="'{{ route('login.captcha') }}?t=' + t" width="220" height="76" alt="Soal captcha: penjumlahan dua angka">
+                <button type="button" class="min-h-10 rounded-md border border-[#d9dee3] px-3 text-[#15803D]" @click="t = Date.now()" aria-label="Muat ulang captcha"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+            </div>
+            <input class="inp mt-2" type="text" name="captcha" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="Masukkan hasil penjumlahan di atas" required>
+        </div>
         <x-button type="submit" variant="primary" class="min-h-12 w-full justify-center"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Masuk</x-button>
     </form>
     @env('local')

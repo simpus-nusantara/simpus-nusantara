@@ -13,8 +13,8 @@
         * { box-sizing: border-box; }
         body { margin: 0; background: #e9ecef; color: #111; font: 13px/1.45 "Times New Roman", Georgia, serif; }
         .bar { position: sticky; top: 0; display: flex; gap: 8px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #ccc; font-family: system-ui, sans-serif; }
-        .bar button, .bar a { padding: 7px 14px; border: 1px solid #714B67; border-radius: 6px; background: #714B67; color: #fff; font: 600 13px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
-        .bar a { background: #fff; color: #714B67; }
+        .bar button, .bar a { padding: 7px 14px; border: 1px solid #15803D; border-radius: 6px; background: #15803D; color: #fff; font: 600 13px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+        .bar a { background: #fff; color: #15803D; }
         .kertas { width: 210mm; min-height: 148mm; margin: 16px auto; padding: 14mm; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
         .kop { text-align: center; padding-bottom: 8px; border-bottom: 3px double #111; }
         .kop .nama { font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }

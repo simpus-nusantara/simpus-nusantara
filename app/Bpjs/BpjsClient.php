@@ -49,6 +49,17 @@ class BpjsClient
         return new self($integrasi->pengaturan['environment'] ?? 'Development', $integrasi->rahasia ?? []);
     }
 
+    public function lingkungan(): string
+    {
+        return $this->environment;
+    }
+
+    /** Kredensial layanan ($layanan: pcare atau antrol) sudah lengkap. */
+    public function siap(string $layanan): bool
+    {
+        return ! array_filter(self::WAJIB[$layanan], fn (string $k) => ($this->rahasia[$k] ?? '') === '');
+    }
+
     /** @return list<array<string, mixed>> isi daftar pada `response` */
     public function daftar(string $layanan, string $path): array
     {
@@ -101,6 +112,60 @@ class BpjsClient
         }
 
         return $hasil;
+    }
+
+    /**
+     * Kirim data (POST/PUT/DELETE) ke BPJS. Badan dikirim sebagai JSON bertipe text/plain, sesuai ketentuan BPJS.
+     *
+     * `sementara` bernilai true bila kegagalannya layak dicoba ulang (tak tersambung, kode 5xx, bukan JSON).
+     * Sambungan diulang SEKALI hanya bila tidak pernah terbentuk; bila data sudah terkirim tetapi BPJS tidak
+     * menjawab, tidak diulang supaya tidak muncul data ganda.
+     *
+     * @param  array<string, mixed>|null  $payload
+     * @return array{ok: bool, kode: int, pesan: string, isi: mixed, sementara: bool}
+     */
+    public function kirim(string $layanan, string $metode, string $path, ?array $payload = null): array
+    {
+        $bpjs = $this->paket($layanan);
+        $url = $this->url($bpjs, $path);
+        $badan = $payload === null ? null : json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        $kirim = function () use ($bpjs, $url, $metode, $badan): Response {
+            $request = $this->siapkan(Http::createPendingRequest(), $bpjs)->connectTimeout(8);
+
+            return ($badan === null ? $request : $request->withBody($badan, 'text/plain'))->send(strtoupper($metode), $url);
+        };
+
+        try {
+            try {
+                $respons = $kirim();
+            } catch (ConnectionException $e) {
+                if (! preg_match('/timed out after|Resolving timed out|Failed to connect|Could not resolve|Connection refused/i', $e->getMessage())) {
+                    throw $e;
+                }
+                $respons = $kirim();
+            }
+        } catch (ConnectionException) {
+            return ['ok' => false, 'kode' => 0, 'pesan' => 'Gagal terhubung ke server BPJS.', 'isi' => null, 'sementara' => true];
+        }
+
+        $hasil = $this->baca($respons, $bpjs);
+        $hasil['pesan'] = self::rinciPesan($hasil['pesan'], $hasil['isi'], $hasil['ok']);
+
+        return [...$hasil, 'sementara' => ! $hasil['ok'] && ($hasil['kode'] >= 500 || ! is_array($respons->json()))];
+    }
+
+    /** Gabungkan pesan meta dengan rincian "kolom: pesan" yang dikembalikan PCare saat validasi gagal (412). */
+    private static function rinciPesan(string $pesan, mixed $isi, bool $ok): string
+    {
+        if ($ok || ! is_array($isi)) {
+            return $pesan;
+        }
+
+        $rinci = collect($isi)->filter(fn ($b) => is_array($b))
+            ->map(fn (array $b) => trim(($b['field'] ?? '').': '.($b['message'] ?? ''), ': '))->filter()->implode('; ');
+
+        return $rinci === '' ? $pesan : trim("{$pesan} {$rinci}");
     }
 
     private function paket(string $layanan): PcareService

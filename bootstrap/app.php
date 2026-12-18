@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\MjknToken;
 use App\Http\Middleware\PastikanModul;
 use App\Http\Middleware\PastikanSesiSah;
 use App\Http\Middleware\TetapkanPuskesmas;
@@ -13,11 +14,12 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['modul' => PastikanModul::class]);
+        $middleware->alias(['modul' => PastikanModul::class, 'mjkn' => MjknToken::class]);
         $middleware->appendToGroup('web', [PastikanSesiSah::class, TetapkanPuskesmas::class]);
         // Harus jalan sebelum route model binding, supaya binding ikut tersaring per puskesmas.
         $middleware->prependToPriorityList(SubstituteBindings::class, TetapkanPuskesmas::class);

@@ -4,7 +4,7 @@
     $spec = \App\Models\Integrasi::SPEC[$jenis];
     $opsi = ['status' => ['Nonaktif', 'Aktif'], 'environment' => $spec['environment']][$nama] ?? null;
     $rahasia = $spec['rahasia'][$nama] ?? null;
-    $teks = $label ?? $rahasia[0] ?? ($nama === 'status' ? $spec['status'] : ($nama === 'environment' ? 'Environment' : $spec['id'][1]));
+    $teks = $label ?? $rahasia[0] ?? ($spec['tambahan'][$nama][0] ?? null) ?? ($nama === 'status' ? $spec['status'] : ($nama === 'environment' ? 'Environment' : $spec['id'][1]));
     $galat = $errors->first($rahasia ? "rahasia.{$nama}" : $nama);
     $terisi = $rahasia && ($integrasi->rahasia[$nama] ?? '') !== '';
 @endphp
@@ -27,7 +27,7 @@
             </button>
         </div>
     @else
-        <input @class(['inp', 'bad' => $galat]) name="{{ $nama }}" value="{{ old($nama, $integrasi->pengaturan[$nama] ?? '') }}" placeholder="{{ $spec['id'][2] }}" aria-label="{{ $teks }}">
+        <input @class(['inp', 'bad' => $galat]) name="{{ $nama }}" value="{{ old($nama, $integrasi->pengaturan[$nama] ?? '') }}" placeholder="{{ $spec['tambahan'][$nama][1] ?? $spec['id'][2] }}" aria-label="{{ $teks }}">
     @endif
     @if ($galat)
         <div class="mt-1 text-[12.5px] text-[#B42318]">{{ $galat }}</div>

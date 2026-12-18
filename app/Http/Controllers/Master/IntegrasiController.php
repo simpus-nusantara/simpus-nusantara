@@ -29,7 +29,7 @@ class IntegrasiController extends Controller
 
         DB::transaction(function () use ($request, $integrasi, $baru, $jenis) {
             $integrasi->fill([
-                'pengaturan' => $request->safe()->only('status', 'environment', Integrasi::SPEC[$jenis]['id'][0]),
+                'pengaturan' => $request->safe()->only('status', 'environment', Integrasi::SPEC[$jenis]['id'][0], ...array_keys(Integrasi::SPEC[$jenis]['tambahan'] ?? [])),
                 'rahasia' => [...($integrasi->rahasia ?? []), ...$baru],
             ])->save();
             // Hanya NAMA rahasia yang berubah; nilainya tidak pernah masuk log.

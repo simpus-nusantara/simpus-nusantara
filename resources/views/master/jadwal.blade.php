@@ -70,7 +70,7 @@
         </section>
 
         <aside class="sticky top-4 max-w-full flex-[0_0_340px] overflow-hidden rounded-[14px] border border-[#E3E8EE] bg-white shadow-[0_1px_2px_rgba(16,24,40,.04)]">
-            <div class="h-[84px] bg-gradient-to-br from-[#714B67] to-[#A0708F]"></div>
+            <div class="h-[84px] bg-gradient-to-br from-[#15803D] to-[#4CAF6E]"></div>
             <div class="-mt-[52px] px-[22px] pb-5 text-center">
                 <div class="mx-auto size-[108px] overflow-hidden rounded-full border-4 border-solid border-white bg-white shadow-[0_2px_8px_rgba(16,24,40,.18)]">
                     <x-dokter-foto class="size-[100px]" />

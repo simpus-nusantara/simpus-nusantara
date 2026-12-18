@@ -4,6 +4,8 @@ namespace App\SatuSehat;
 
 use App\Models\Integrasi;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /** Pencarian pasien (FHIR Patient) di SatuSehat. */
@@ -36,11 +38,32 @@ class Pasien
                 return ['galat' => 'Gagal memperoleh token (periksa Client ID / Secret key).'];
             }
 
-            // Bila NIK ada, cari lewat NIK saja: SatuSehat menyamarkan nama (mis. "El** Di**") sehingga filter nama/tgl lahir membuat hasil kosong.
-            $query = $nik !== ''
-                ? ['identifier' => "https://fhir.kemkes.go.id/id/nik|{$nik}"]
-                : ['name' => $nama, 'birthdate' => $lahir, 'gender' => $jk === 'L' ? 'male' : 'female'];
-            $r = Http::timeout(20)->withToken($token)->get("{$url}/fhir-r4/v1/Patient", $query);
+            $kunciNik = "https://fhir.kemkes.go.id/id/nik|{$nik}";
+            $lengkap = mb_strlen($nama) >= 3 && $lahir !== '' && $jk !== '';
+            $gabungan = ['name' => $nama, 'birthdate' => $lahir, 'gender' => $jk === 'L' ? 'male' : 'female'];
+            // Pencarian NIK saja hanya mengembalikan identitas dasar (tanpa alamat). Bila nama, tanggal lahir & jenis kelamin
+            // juga ada, kirim semuanya agar SatuSehat menyertakan alamat; bila kosong (mis. nama berbeda), jatuh ke NIK saja.
+            $kueri = match (true) {
+                $nik !== '' && $lengkap => [$gabungan + ['identifier' => $kunciNik], ['identifier' => $kunciNik]],
+                $nik !== '' => [['identifier' => $kunciNik]],
+                default => [$gabungan],
+            };
+            $r = null;
+
+            foreach ($kueri as $query) {
+                $r = self::minta($url, $token, $query);
+
+                // Token di cache bisa sudah dicabut SatuSehat: buang lalu coba sekali lagi dengan token baru.
+                if ($r->status() === 401) {
+                    Cache::forget(Token::kunci($integrasi));
+                    $token = (string) Token::ambil($integrasi);
+                    $r = self::minta($url, $token, $query);
+                }
+
+                if (! $r->successful() || ($r->json('entry') ?? []) !== []) {
+                    break;
+                }
+            }
         } catch (ConnectionException) {
             return ['galat' => 'Gagal terhubung ke server SatuSehat.'];
         }
@@ -50,6 +73,12 @@ class Pasien
         }
 
         return ['pasien' => array_map(self::ringkas(...), array_column($r->json('entry') ?? [], 'resource'))];
+    }
+
+    /** @param  array<string, string>  $query */
+    private static function minta(string $url, string $token, array $query): Response
+    {
+        return Http::timeout(20)->withToken($token)->get("{$url}/fhir-r4/v1/Patient", $query);
     }
 
     /**

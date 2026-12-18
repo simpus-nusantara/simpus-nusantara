@@ -11,7 +11,7 @@
         * { box-sizing: border-box; }
         body { margin: 0; background: #e9ecef; color: #111; font: 12px/1.4 "Times New Roman", Georgia, serif; }
         .bar { position: sticky; top: 0; display: flex; gap: 8px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #ccc; font-family: system-ui, sans-serif; }
-        .bar button { padding: 7px 14px; border: 1px solid #714B67; border-radius: 6px; background: #714B67; color: #fff; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+        .bar button { padding: 7px 14px; border: 1px solid #15803D; border-radius: 6px; background: #15803D; color: #fff; font: 600 13px system-ui, sans-serif; cursor: pointer; }
         .kertas { width: {{ $lebar ? '297mm' : '210mm' }}; margin: 16px auto; padding: 14mm; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.2); }
         .kop { text-align: center; padding-bottom: 8px; border-bottom: 3px double #111; }
         .kop .nama { font-size: 19px; font-weight: 700; text-transform: uppercase; }

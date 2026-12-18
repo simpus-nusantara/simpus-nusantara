@@ -17,6 +17,7 @@ use App\Http\Controllers\Lab\LabTindakanController;
 use App\Http\Controllers\Laporan\LaporanController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\Master\BpjsController;
+use App\Http\Controllers\Master\BpjsMonitoringController;
 use App\Http\Controllers\Master\GudangController;
 use App\Http\Controllers\Master\IntegrasiController;
 use App\Http\Controllers\Master\JadwalController;
@@ -33,11 +34,13 @@ use App\Http\Controllers\Pendaftaran\PasienCekController;
 use App\Http\Controllers\Pendaftaran\PasienController;
 use App\Http\Controllers\Pendaftaran\PasienExcelController;
 use App\Http\Controllers\Pendaftaran\PemeriksaanController;
+use App\Http\Controllers\Pendaftaran\RujukanPcareController;
 use App\Http\Controllers\ProfilController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'create'])->name('login');
+    Route::get('login/captcha', [LoginController::class, 'captcha'])->name('login.captcha')->middleware('throttle:60,1');
     // Batas per IP; batas per akun ada di LoginController.
     Route::post('login', [LoginController::class, 'store'])->middleware('throttle:30,1');
     Route::get('lupa-password', [LupaPasswordController::class, 'create'])->name('lupa-password');
@@ -86,6 +89,11 @@ Route::middleware(['auth', 'modul:konfigurasi'])->group(function () use ($master
         Route::put('/', 'update')->name('update');
         Route::post('uji', 'uji')->name('uji');
         Route::post('rahasia/{nama}', 'tampilkan')->name('rahasia');
+    });
+
+    Route::prefix('konfigurasi/bpjs-monitoring')->name('bpjsmon.')->controller(BpjsMonitoringController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('kunjungan/{id}', 'kirimKunjungan')->name('kirim-kunjungan');
     });
 
     Route::prefix('konfigurasi/satusehat-monitoring')->name('satusehat.')->controller(SatuSehatController::class)->group(function () {
@@ -188,7 +196,14 @@ Route::middleware(['auth', 'modul:antrean'])->group(function () {
 Route::middleware(['auth', 'modul:pemeriksaan'])->group(function () {
     Route::get('modul/pemeriksaan', [PemeriksaanController::class, 'index'])->name('modul.pemeriksaan');
     Route::get('pemeriksaan/icd', [PemeriksaanController::class, 'icd'])->name('pemeriksaan.icd');
+    Route::prefix('pemeriksaan/rujukan')->name('rujukan.')->controller(RujukanPcareController::class)->group(function () {
+        Route::get('spesialis', 'spesialis')->name('spesialis');
+        Route::get('spesialis/sarana', 'sarana')->name('sarana');
+        Route::get('spesialis/{kode}/subspesialis', 'subspesialis')->name('subspesialis');
+        Route::get('faskes', 'faskes')->middleware('throttle:60,1')->name('faskes');
+    });
     Route::get('pemeriksaan/{id}', [PemeriksaanController::class, 'edit'])->name('pemeriksaan.edit');
+    Route::get('pemeriksaan/{id}/surat-rujukan', [RujukanPcareController::class, 'surat'])->name('pemeriksaan.surat-rujukan');
     Route::put('pemeriksaan/{id}', [PemeriksaanController::class, 'update'])->name('pemeriksaan.update');
     Route::put('pemeriksaan/{id}/daftar', [PemeriksaanController::class, 'daftar'])->name('pemeriksaan.daftar');
     Route::post('pemeriksaan/{id}/rujuk-internal', [PemeriksaanController::class, 'rujukInternal'])->name('pemeriksaan.rujuk');

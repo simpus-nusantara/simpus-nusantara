@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Poli $poli
  */
 #[Table('kunjungan')]
-#[Fillable(['registrasi_id', 'pasien_id', 'poli_id', 'nakes_id', 'tanggal', 'no_antrean', 'jaminan', 'keluhan', 'tahap', 'pj_nama', 'pj_hubungan', 'dipanggil_at', 'rujukan_dari_id', 'rujukan_catatan', 'lab_permintaan'])]
+#[Fillable(['registrasi_id', 'pasien_id', 'poli_id', 'nakes_id', 'tanggal', 'no_antrean', 'jaminan', 'keluhan', 'tahap', 'pj_nama', 'pj_hubungan', 'dipanggil_at', 'rujukan_dari_id', 'rujukan_catatan', 'lab_permintaan', 'kd_tkp', 'jenis_daftar', 'kd_provider', 'nm_provider', 'no_antrean_bpjs', 'no_urut_bpjs', 'no_kunjungan_bpjs'])]
 class Kunjungan extends Model
 {
     use BelongsToPuskesmas, HasUuids;
@@ -59,6 +59,12 @@ class Kunjungan extends Model
     public function pembayaran(): HasOne
     {
         return $this->hasOne(Pembayaran::class)->whereNull('batal_at');
+    }
+
+    /** @return HasMany<BpjsPengiriman, $this> */
+    public function pengirimanBpjs(): HasMany
+    {
+        return $this->hasMany(BpjsPengiriman::class);
     }
 
     /** @return BelongsTo<Pasien, $this> */

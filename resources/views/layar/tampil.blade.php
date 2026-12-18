@@ -10,14 +10,14 @@
         <div x-show="putus" x-cloak class="alert o mx-8 mt-4">Koneksi terputus. Mencoba lagi…</div>
         <main class="flex flex-col items-start gap-6 p-8 lg:flex-row">
             <section class="w-full rounded-2xl border-2 border-[#9A6A8C] bg-white/5 p-8 text-center lg:w-[43%]" aria-live="polite">
-                <div class="text-lg tracking-widest text-[#E4C9DC] uppercase">Sedang Dipanggil</div>
+                <div class="text-lg tracking-widest text-[#BFE0CB] uppercase">Sedang Dipanggil</div>
                 <div class="text-[110px] leading-tight font-bold text-[#FFD166]" x-text="dipanggil?.nomor ?? '—'">—</div>
                 <div class="text-2xl font-bold" x-text="dipanggil ? dipanggil.poli : 'Menunggu panggilan berikutnya'"></div>
             </section>
             <section class="grid w-full flex-1 grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
                 <template x-for="p in poli" :key="p.nama">
                     <div class="rounded-xl border border-white/15 bg-white/5 p-5">
-                        <div class="font-semibold text-[#E4C9DC]" x-text="p.nama"></div>
+                        <div class="font-semibold text-[#BFE0CB]" x-text="p.nama"></div>
                         <div class="my-2 text-4xl font-bold" x-text="p.sedang ?? '—'"></div>
                         <div class="text-[13px] text-white/70">Menunggu: <b x-text="p.menunggu"></b> pasien</div>
                     </div>

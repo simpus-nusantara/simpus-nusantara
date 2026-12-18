@@ -1,5 +1,5 @@
 /* Komponen data-table, tab, filter, dropdown, modal, toast */
-.lk{background:none;border:0;padding:0;min-height:36px;font:600 14px 'Inter',sans-serif;color:#714B67;text-align:left;cursor:pointer}
+.lk{background:none;border:0;padding:0;min-height:36px;font:600 14px 'Inter',sans-serif;color:#15803D;text-align:left;cursor:pointer}
 .lk:hover{text-decoration:underline}
 .sin{flex:1;min-width:120px;border:0;outline:0;font:14px 'Inter',sans-serif;min-height:40px;background:transparent;color:#1F2933}
 .nw{white-space:nowrap}
@@ -10,7 +10,7 @@
 .inp{width:100%;min-height:44px;border:1px solid #BCC6CF;border-radius:6px;padding:0 12px;font:14px 'Inter',sans-serif;background:#fff;color:#1F2933}
 .inp.bad{border-color:#B42318;background:#FDF2F1}
 .chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #BCC6CF;background:#fff;color:#1F2933;font:500 13px 'Inter',sans-serif;cursor:pointer}
-.chip.on{background:#714B67;border-color:#714B67;color:#fff;font-weight:600}
+.chip.on{background:#15803D;border-color:#15803D;color:#fff;font-weight:600}
 .fh{flex:1 1 260px;min-width:0}.fw{flex:1 1 100%}
 .ov{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(17,24,39,.5);display:flex;justify-content:center;align-items:flex-start;padding:72px 16px 24px}
 .mod{background:#fff;border-radius:8px;width:100%;max-width:680px;box-shadow:0 12px 40px rgba(0,0,0,.3);display:flex;flex-direction:column}
@@ -21,25 +21,25 @@
 .toast.err{background:#B42318}
 button{cursor:pointer}
 .btn{white-space:nowrap;flex-shrink:0}
-.b-p{background:#EADCE6;color:#4B3045}.b-y{background:#FFF1B8;color:#6B4E00}
+.b-p{background:#D3EBDB;color:#0F5C2E}.b-y{background:#FFF1B8;color:#6B4E00}
 a.btn{text-decoration:none}a.btn.p{color:#fff}a.btn:hover{color:inherit}a.btn.p:hover{color:#fff}
 .hs{background:none;border:0;padding:0;min-height:32px;font:600 12px 'Inter',sans-serif;color:#5B6670;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .hs:hover{color:#1F2933}
 .pg{min-width:40px;min-height:40px;padding:0 10px;border:1px solid #BCC6CF;border-radius:6px;background:#fff;color:#1F2933;font:600 13px 'Inter',sans-serif;display:inline-flex;align-items:center;justify-content:center}
-.pg.on{background:#714B67;border-color:#714B67;color:#fff}
+.pg.on{background:#15803D;border-color:#15803D;color:#fff}
 .pg.off{color:#9AA5B1;background:#F3F4F6;cursor:not-allowed}
 .pg.gap{border-color:transparent;background:transparent;min-width:24px;padding:0}
 .sel2{min-height:40px;border:1px solid #BCC6CF;border-radius:6px;padding:0 10px;font:600 13px 'Inter',sans-serif;background:#fff;color:#1F2933}
 .tbar{background:#fff;border-bottom:1px solid #D9DFE5;padding:0 24px;display:flex;gap:4px;overflow-x:auto}
 .tb{flex-shrink:0;white-space:nowrap;min-height:46px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:transparent;color:#5B6670;font:500 14px 'Inter',sans-serif;display:flex;align-items:center;gap:8px;border-radius:0}
-.tb:hover{color:#1F2933;background:#F7F1F6}
-.tb.on{color:#714B67;font-weight:700;border-bottom-color:#714B67}
+.tb:hover{color:#1F2933;background:#F1F9F4}
+.tb.on{color:#15803D;font-weight:700;border-bottom-color:#15803D}
 .ddb{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:170px;min-height:36px;padding:0 12px;border:1px solid #CBD2D9;border-radius:6px;background:#fff;color:#1F2933;font:500 14px 'Inter',sans-serif;cursor:pointer}
-.ddb.act{border-color:#714B67;color:#714B67;font-weight:600}
+.ddb.act{border-color:#15803D;color:#15803D;font-weight:600}
 .ddl{position:absolute;top:40px;left:0;z-index:30;min-width:100%;max-height:280px;overflow-y:auto;background:#fff;border:1px solid #CBD2D9;border-radius:8px;box-shadow:0 8px 24px rgba(31,41,51,.16);padding:4px;display:flex;flex-direction:column}
 .ddi{border:0;background:transparent;text-align:left;padding:9px 12px;border-radius:6px;font:400 14px 'Inter',sans-serif;color:#1F2933;white-space:nowrap;cursor:pointer}
-.ddi:hover{background:#F0E7EE}.ddi.on{background:#F0E7EE;color:#714B67;font-weight:600}
+.ddi:hover{background:#E3F3E9}.ddi.on{background:#E3F3E9;color:#15803D;font-weight:600}
 .tb.up{text-transform:uppercase;letter-spacing:.04em;font-size:13px;font-weight:600}
 .tb .n{background:#E6EAEE;color:#3C4650;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600}
-.tb.on .n{background:#714B67;color:#fff}
+.tb.on .n{background:#15803D;color:#fff}
 .gc.act{gap:8px;flex-wrap:nowrap;justify-content:flex-end}

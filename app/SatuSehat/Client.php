@@ -111,7 +111,7 @@ class Client
 
             // Token kadaluwarsa di sisi server sebelum TTL lokal habis: segarkan sekali.
             if ($respons->status() === 401) {
-                Cache::forget('satusehat-token-'.$this->integrasi->getKey());
+                Cache::forget(Token::kunci($this->integrasi));
                 $tokenBaru = Token::ambil($this->integrasi);
 
                 if ($tokenBaru) {

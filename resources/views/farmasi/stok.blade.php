@@ -26,7 +26,7 @@
 
         <div class="flex flex-wrap gap-2">
             @foreach ($ringkas as $r)
-                <a href="{{ request()->fullUrlWithQuery(['gudang' => $pilih === $r['gudang']->id ? null : $r['gudang']->id, 'page' => null]) }}" @class(['rounded-lg border px-3 py-2 no-underline', 'border-[#6F3F64] bg-[#F7F1F6]' => $pilih === $r['gudang']->id, 'border-[#D9DFE5] bg-white' => $pilih !== $r['gudang']->id])>
+                <a href="{{ request()->fullUrlWithQuery(['gudang' => $pilih === $r['gudang']->id ? null : $r['gudang']->id, 'page' => null]) }}" @class(['rounded-lg border px-3 py-2 no-underline', 'border-[#0F5C2E] bg-[#F1F9F4]' => $pilih === $r['gudang']->id, 'border-[#D9DFE5] bg-white' => $pilih !== $r['gudang']->id])>
                     <div class="muted text-[12px]"><i class="fa-solid fa-warehouse" aria-hidden="true"></i> {{ $r['gudang']->nama }}</div>
                     <b>{{ number_format($r['total'], 0, ',', '.') }}</b> <span class="muted text-[12.5px]">{{ $obat->satuan_kecil }}</span>
                 </a>

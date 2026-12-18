@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\Captcha;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -24,8 +26,22 @@ class LoginController extends Controller
         return view('auth.login');
     }
 
+    public function captcha(): Response
+    {
+        Captcha::baru();
+
+        return response(Captcha::gambar(), 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'no-store, max-age=0']);
+    }
+
     public function store(Request $request): RedirectResponse
     {
+        // Captcha dicek lebih dulu: tebakan password tanpa captcha tidak menambah hitungan gagal akun.
+        if (! Captcha::cocok($request->input('captcha'))) {
+            Captcha::baru();
+
+            return back()->withInput($request->only('email'))->withErrors(['captcha' => 'Hasil penjumlahan salah. Coba lagi.']);
+        }
+
         $data = $request->validate([
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'max:200'],
@@ -73,6 +89,8 @@ class LoginController extends Controller
         });
 
         if (! $user) {
+            Captcha::baru();
+
             return back()->withInput($request->only('email'))->withErrors(['email' => $galat]);
         }
 

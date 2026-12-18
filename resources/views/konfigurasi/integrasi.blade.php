@@ -17,11 +17,17 @@
                         <x-isian-integrasi nama="secret_key" :jenis="$jenis" :integrasi="$integrasi" />
                         <div class="muted mt-0.5 text-[12.5px]">Secret key berlaku untuk PCare &amp; Antrol FKTP (cukup diisi sekali) dan diganti setiap 3 bulan.</div>
                     </x-baris-isian>
+                    <div class="grid gap-x-6 py-2.5 md:grid-cols-[minmax(160px,240px)_minmax(0,1fr)]">
+                        <div class="alert o justify-start md:col-start-2"><span><b>Perhatian:</b> Gunakan akun PCare dengan role admin agar semua fitur bisa digunakan.</span></div>
+                    </div>
                     <x-baris-isian label="Akun PCare" class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
                         <x-isian-integrasi nama="username_pcare" :jenis="$jenis" :integrasi="$integrasi" :sub="true" />
                         <x-isian-integrasi nama="password_pcare" :jenis="$jenis" :integrasi="$integrasi" :sub="true" />
                     </x-baris-isian>
-                    <div class="alert o mt-2 justify-start"><span><b>Perhatian:</b> Gunakan akun PCare dengan role admin agar semua fitur bisa digunakan.</span></div>
+                    <x-baris-isian label="Mobile JKN" class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
+                        <x-isian-integrasi nama="mjkn_username" :jenis="$jenis" :integrasi="$integrasi" :sub="true" />
+                        <x-isian-integrasi nama="mjkn_password" :jenis="$jenis" :integrasi="$integrasi" :sub="true" />
+                    </x-baris-isian>
                 @else
                     @foreach (['status' => $spec['status'], 'environment' => 'Environment', 'organization_id' => 'Organization ID', 'client_id' => 'Client ID', 'secret_key' => 'Secret key'] as $nama => $label)
                         <x-baris-isian :label="$label">
@@ -35,9 +41,9 @@
             </div>
         </form>
         <div class="flex flex-col gap-[18px]" x-data="ujiKoneksi(@js(route('integrasi.uji', $jenis)))">
-            <div class="flex flex-wrap items-center justify-end gap-2.5">
+            <div class="flex flex-wrap items-center justify-start gap-2.5">
                 @if ($jenis === 'satusehat')
-                    <a href="{{ route('satusehat.index') }}" class="btn mr-auto"><i class="fa-solid fa-chart-column mr-1.5" aria-hidden="true"></i> Lihat Ringkasan Transaksi FHIR</a>
+                    <a href="{{ route('satusehat.index') }}" class="btn ml-auto order-last"><i class="fa-solid fa-chart-column mr-1.5" aria-hidden="true"></i> Lihat Ringkasan Transaksi FHIR</a>
                 @endif
                 <x-button type="submit" variant="primary" form="simpan"><i class="fa-solid fa-floppy-disk mr-1.5" aria-hidden="true"></i> Simpan Pengaturan</x-button>
                 <x-button @click="uji()" x-bind:disabled="muat"><i class="fa-solid fa-plug mr-1.5" aria-hidden="true"></i> Uji Koneksi {{ $spec['nama'] }}</x-button>

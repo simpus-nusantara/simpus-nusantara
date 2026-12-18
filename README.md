@@ -92,9 +92,33 @@ Kredensial BPJS (Cons ID, secret key, user key PCare dan Antrol, kode PPK) diatu
 - **Referensi PCare:** poli, dokter, tindakan, dan obat (DPHO) dapat ditarik lalu diterapkan ke master data, sehingga poli dan nakes punya kode BPJS.
 - **Jadwal dokter (HFIS):** jadwal praktik 7 hari dari Antrean FKTP bisa ditarik dan diterapkan ke jadwal nakes.
 
+**Pengiriman ke PCare** (untuk kunjungan berjaminan BPJS di poli ber-kode BPJS)
+Berjalan otomatis di antrean kerja (`php artisan queue:work`), berurutan dan idempoten:
+
+| Langkah | Kapan | Endpoint |
+| --- | --- | --- |
+| Antrean FKTP | saat pendaftaran atau antrean Mobile JKN dibuat | `antrean/add` |
+| Cek peserta | sebelum pendaftaran (aktif, faskes tingkat 1, flag Prolanis) | `peserta/{noKartu}` |
+| Pendaftaran | asesmen selesai | `POST pendaftaran` |
+| Kunjungan | pemeriksaan dokter selesai dan dikunci | `POST kunjungan` (`PUT` bila sudah ada nomornya) |
+| Tindakan, obat, MCU | setelah nomor kunjungan ada (MCU hanya Prolanis HT) | `tindakan`, `obat/kunjungan`, `MCU` |
+| Panggil, tidak hadir, batal | saat petugas memanggil atau membatalkan antrean | `antrean/panggil`, `antrean/batal` |
+
+- Kegagalan sementara (BPJS tak terjangkau, 5xx) dicoba ulang otomatis dengan jeda; kesalahan data (412) dicatat dengan rincian kolomnya dan tidak diulang otomatis.
+- Pendaftaran atau kunjungan yang sudah ada di BPJS (412) dipulihkan nomornya dari PCare, tidak dikirim ganda.
+- Semua langkah terlihat di Konfigurasi → **Monitoring PCare**, lengkap dengan kirim ulang per kunjungan.
+- Tindakan hanya dikirim bila kode tarif berupa kode PCare (5 karakter), obat bila kodenya minimal 8 karakter. Selain itu dilewati dan tercatat.
+
+**Mobile JKN** (BPJS memanggil SIMPUS): daftarkan alamat `https://<domain>/api/wsftkp` beserta username dan password yang diisi di Pengaturan BPJS → Mobile JKN.
+- `GET auth` (header `x-username`, `x-password`) menghasilkan token (header `x-token`, berlaku 1 jam).
+- `POST v1|v2/ambilantrean`, `GET v1|v2/antrean/status/{poli}/{tanggal}`, `GET antrean/sisapeserta/{kartu}/{poli}/{tanggal}`, `PUT v1|v2/antrean/batal`, `POST peserta`.
+- Antrean Mobile JKN masuk sebagai kunjungan berstatus "Belum Check-in", mengikuti jadwal dan kuota HFIS, lalu dikabarkan ke Antrean FKTP.
+
 **Belum ada**
-- Pengiriman pendaftaran, kunjungan, dan pelayanan ke PCare.
-- **Mobile JKN:** pengiriman antrean (tambah antrean, update status, batal) ke Antrean FKTP. Yang tersedia baru kredensial dan uji koneksi Antrol, serta penarikan jadwal dokter. Status "Belum Check-in" pada daftar kunjungan sudah disiapkan, tetapi belum terhubung ke pendaftaran dari Mobile JKN.
+- Layar isian faskes tujuan rujukan vertikal (`pemeriksaan.rujukan_pcare`) dan kode alergi PCare; selama kosong, rujuk vertikal gagal dengan pesan jelas dan alergi dikirim "00".
+- Hapus pendaftaran atau kunjungan di PCare (sengaja tidak ada, mengikuti KlikSimpus).
+- Kunjungan rawat inap (`kdTkp` 20) baru berupa kolom dan pemetaan status pulang.
+- Kode referensi PCare (status pulang selain berobat jalan dan rujuk vertikal) perlu dicocokkan dengan referensi BPJS di Development sebelum Production.
 
 ## Teknologi
 

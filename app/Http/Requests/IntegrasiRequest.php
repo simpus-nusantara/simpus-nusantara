@@ -18,6 +18,7 @@ class IntegrasiRequest extends FormRequest
             'status' => ['required', 'in:Nonaktif,Aktif'],
             'environment' => ['required', Rule::in($spec['environment'])],
             $spec['id'][0] => ['nullable', 'required_if:status,Aktif', 'string', 'max:60'],
+            ...array_map(fn () => ['nullable', 'string', 'max:60', 'regex:/^[^\x00-\x1F]*$/'], $spec['tambahan'] ?? []),
             'rahasia' => ['nullable', 'array'],
             'rahasia.*' => ['nullable', 'string', 'max:500', 'regex:/^[^\x00-\x1F]*$/'],
         ];
@@ -34,7 +35,7 @@ class IntegrasiRequest extends FormRequest
             $isi = [...(Integrasi::untuk($this->jenis())->rahasia ?? []), ...$this->rahasiaBaru()];
 
             foreach (Integrasi::SPEC[$this->jenis()]['rahasia'] as $nama => [$label]) {
-                if (($isi[$nama] ?? '') === '') {
+                if (! in_array($nama, Integrasi::SPEC[$this->jenis()]['opsional'] ?? [], true) && ($isi[$nama] ?? '') === '') {
                     $validator->errors()->add("rahasia.{$nama}", "{$label} wajib diisi bila status Aktif.");
                 }
             }

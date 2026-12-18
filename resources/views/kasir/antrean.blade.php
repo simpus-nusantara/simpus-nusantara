@@ -12,7 +12,7 @@
             <div class="overflow-hidden rounded-lg border border-[#D9DFE5] bg-white">
                 <div class="border-b border-[#D9DFE5] bg-[#F7F8FA] px-4 py-3 font-bold">Menunggu Pembayaran</div>
                 @forelse ($daftar as $k)
-                    <a href="{{ route('kasir.antrean', ['id' => $k->id]) }}" @class(['block border-b border-[#EDF0F2] px-4 py-3 no-underline', 'bg-[#F7F1F6]' => $dipilih?->id === $k->id])>
+                    <a href="{{ route('kasir.antrean', ['id' => $k->id]) }}" @class(['block border-b border-[#EDF0F2] px-4 py-3 no-underline', 'bg-[#F1F9F4]' => $dipilih?->id === $k->id])>
                         <div class="flex items-center justify-between"><b>{{ $k->pasien->nama }}</b><b>{{ $rp($k->pemeriksaan->tagihan()) }}</b></div>
                         <div class="muted text-[12.5px]">{{ $k->no_antrean }} · {{ $k->pasien->no_rm }} · {{ $k->poli->nama }}</div>
                     </a>
@@ -40,7 +40,7 @@
                         <fieldset class="m-0 flex flex-wrap gap-2 border-0 p-0">
                             <legend class="mb-1 font-bold">Cara bayar</legend>
                             @foreach ($metode as $m)
-                                <label class="cursor-pointer"><input type="radio" class="peer sr-only" name="metode" value="{{ $m }}" x-model="metode"><span class="inline-block rounded-full border border-[#BCC6CF] px-4 py-1.5 peer-checked:border-[#6F3F64] peer-checked:bg-[#6F3F64] peer-checked:text-white peer-focus-visible:outline-2">{{ $m }}</span></label>
+                                <label class="cursor-pointer"><input type="radio" class="peer sr-only" name="metode" value="{{ $m }}" x-model="metode"><span class="inline-block rounded-full border border-[#BCC6CF] px-4 py-1.5 peer-checked:border-[#0F5C2E] peer-checked:bg-[#0F5C2E] peer-checked:text-white peer-focus-visible:outline-2">{{ $m }}</span></label>
                             @endforeach
                         </fieldset>
                         <div x-show="metode === 'Tunai'" class="flex flex-col gap-2">

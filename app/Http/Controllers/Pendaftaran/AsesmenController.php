@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pendaftaran;
 use App\Enums\TahapKunjungan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AsesmenRequest;
+use App\Jobs\KirimPcareJob;
 use App\Jobs\KirimSatuSehatJob;
 use App\Models\Asesmen;
 use App\Models\AuditLog;
@@ -62,6 +63,7 @@ class AsesmenController extends Controller
                 $k->update(['tahap' => TahapKunjungan::Menunggu, 'keluhan' => $request->validated('keluhan')]);
                 AuditLog::catat('ubah', 'Kunjungan', (string) $k->getKey(), detail: ['tahap' => TahapKunjungan::Menunggu->value, 'asesmen' => true]);
                 KirimSatuSehatJob::jadwalkan($k);
+                KirimPcareJob::jadwalkan($k);
             }
 
             return true;

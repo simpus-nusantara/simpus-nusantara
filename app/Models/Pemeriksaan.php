@@ -11,18 +11,18 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Table('pemeriksaan')]
-#[Fillable(['kunjungan_id', 'pasien_id', 'keluhan_utama', 'diagnosa', 'tindakan', 'resep', 'lab_order', 'terkunci', 'obat_diserahkan_at', 'petugas_farmasi_id', 'status_pulang', 'pemberi_layanan_id', 'prognosa', 'catatan_prognosa', 'masuk_at', 'pulang_at', 'rencana_kontrol'])]
+#[Fillable(['kunjungan_id', 'pasien_id', 'keluhan_utama', 'diagnosa', 'tindakan', 'resep', 'lab_order', 'terkunci', 'obat_diserahkan_at', 'petugas_farmasi_id', 'status_pulang', 'pemberi_layanan_id', 'prognosa', 'catatan_prognosa', 'masuk_at', 'pulang_at', 'rencana_kontrol', 'alergi_makan', 'alergi_udara', 'alergi_obat', 'rujukan_pcare'])]
 class Pemeriksaan extends Model
 {
     use BelongsToPuskesmas, HasUuids;
 
-    public const STATUS_PULANG = ['Berobat Jalan', 'Rujuk Vertikal', 'Rujuk Horizontal', 'Meninggal'];
+    public const STATUS_PULANG = ['Berobat Jalan', 'Rujuk Vertikal', 'Rujuk Horizontal', 'Rujuk Atas Permintaan (APS)', 'Meninggal'];
 
     public const PROGNOSA = ['Sanam (Sembuh)', 'Bonam (Baik)', 'Malam (Buruk/Jelek)', 'Dubia ad Sanam (Tidak tentu/Ragu-ragu, Sembuh)', 'Dubia ad Bonam (Tidak tentu/Ragu-ragu, Baik)', 'Dubia ad Malam (Tidak tentu/Ragu-ragu, Buruk/Jelek)'];
 
     protected function casts(): array
     {
-        return ['diagnosa' => 'array', 'tindakan' => 'array', 'resep' => 'array', 'lab_order' => 'array', 'terkunci' => 'boolean', 'obat_diserahkan_at' => 'datetime', 'masuk_at' => 'datetime', 'pulang_at' => 'datetime', 'rencana_kontrol' => 'boolean'];
+        return ['diagnosa' => 'array', 'tindakan' => 'array', 'resep' => 'array', 'lab_order' => 'array', 'terkunci' => 'boolean', 'obat_diserahkan_at' => 'datetime', 'masuk_at' => 'datetime', 'pulang_at' => 'datetime', 'rencana_kontrol' => 'boolean', 'rujukan_pcare' => 'array'];
     }
 
     /**

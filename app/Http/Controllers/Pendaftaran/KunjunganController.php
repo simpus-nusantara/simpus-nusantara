@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pendaftaran;
 use App\Enums\TahapKunjungan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\KunjunganRequest;
+use App\Jobs\KirimPcareJob;
 use App\Models\AuditLog;
 use App\Models\Kunjungan;
 use App\Models\Nakes;
@@ -76,8 +77,10 @@ class KunjunganController extends Controller
                 'jumlah' => $dasar()->when($t, fn ($w) => $w->whereIn('tahap', $t))->count(),
             ])->values(),
             'tab' => $tab,
+            // Tab yang hanya berisi kunjungan selesai menampilkan kolom Status Pulang di ujung kanan.
+            'tampilPulang' => $termasuk === ['selesai'],
             'daftar' => $dasar()
-                ->with('pasien', 'poli', 'nakes', 'registrasi', 'pemeriksaan:id,kunjungan_id,resep,tindakan,lab_order,obat_diserahkan_at', 'pembayaran:id,kunjungan_id')
+                ->with('pasien', 'poli', 'nakes', 'registrasi', 'pemeriksaan:id,kunjungan_id,resep,tindakan,lab_order,obat_diserahkan_at,status_pulang', 'pembayaran:id,kunjungan_id')
                 ->when($termasuk, fn ($w) => $w->whereIn('tahap', $termasuk))
                 ->orderBy(self::URUT[$urut] ?? 'created_at', $arah)->orderBy('no_antrean')
                 ->paginate($ukuran)->withQueryString(),
@@ -172,6 +175,7 @@ class KunjunganController extends Controller
                     'pj_hubungan' => $registrasi->pj_hubungan,
                 ]);
                 AuditLog::catat('buat', 'Kunjungan', (string) $kunjungan->getKey(), detail: ['no_registrasi' => $registrasi->no_registrasi, 'no_antrean' => $kunjungan->no_antrean]);
+                KirimPcareJob::jadwalkan($kunjungan);
             }
 
             return $registrasi;
@@ -211,6 +215,7 @@ class KunjunganController extends Controller
 
         $kunjungan->update(['dipanggil_at' => now()]);
         AuditLog::catat('panggil', 'Kunjungan', (string) $kunjungan->getKey(), detail: ['no_antrean' => $kunjungan->no_antrean]);
+        KirimPcareJob::jadwalkan($kunjungan, 'panggil');
 
         return response()->json(['ok' => true, 'nomor' => $kunjungan->no_antrean, 'poli' => $kunjungan->poli->nama]);
     }
@@ -241,6 +246,14 @@ class KunjunganController extends Controller
                     ...($tujuan === TahapKunjungan::Dipanggil ? ['dipanggil_at' => now()] : []),
                 ]);
                 AuditLog::catat('ubah', 'Kunjungan', (string) $k->getKey(), detail: ['tahap' => $tujuan->value]);
+                // Mobile JKN dikabari soal kehadiran dan pembatalan; check-in dari antrean online memulai pengiriman.
+                match ($tujuan) {
+                    TahapKunjungan::Dipanggil => KirimPcareJob::jadwalkan($k, 'panggil'),
+                    TahapKunjungan::TidakHadir => KirimPcareJob::jadwalkan($k, 'tidak_hadir'),
+                    TahapKunjungan::Batal => KirimPcareJob::jadwalkan($k, 'batal'),
+                    TahapKunjungan::Terdaftar => KirimPcareJob::jadwalkan($k),
+                    default => null,
+                };
             }
 
             return true;

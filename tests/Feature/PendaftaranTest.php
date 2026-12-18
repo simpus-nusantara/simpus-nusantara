@@ -290,7 +290,7 @@ test('dokter mengisi pemeriksaan: draft, lalu selesai mengunci dan meneruskan ke
 
     $this->put("/pemeriksaan/{$k->id}", [...$isi, 'diagnosa' => [['kode' => 'XXX']], 'aksi' => 'draft'])->assertSessionHasErrors('diagnosa.0.kode');
 
-    $this->put("/pemeriksaan/{$k->id}", [...$isi, 'aksi' => 'selesai'])->assertRedirect('/modul/pemeriksaan')->assertSessionHas('status');
+    $this->put("/pemeriksaan/{$k->id}", [...$isi, 'aksi' => 'selesai'])->assertRedirect('/modul/antrean')->assertSessionHas('status');
     $p = Pemeriksaan::firstOrFail();
     expect($k->fresh()->tahap)->toBe(TahapKunjungan::Farmasi)->and($p->terkunci)->toBeTrue()
         ->and($p->diagnosa[0])->toBe(['kode' => 'J00', 'nama' => 'Selesma', 'jenis' => 'Primer'])

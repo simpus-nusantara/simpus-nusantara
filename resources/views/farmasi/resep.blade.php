@@ -6,7 +6,7 @@
             <div class="border-b border-[#D9DFE5] bg-[#F7F8FA] px-4 py-3 font-bold">Daftar Resep</div>
             @forelse ($daftar as $p)
                 @php($k = $p->kunjungan)
-                <a href="{{ route('farmasi.resep', ['id' => $p->id]) }}" @class(['block border-b border-[#EDF0F2] px-4 py-3 no-underline', 'bg-[#F7F1F6]' => $dipilih?->id === $p->id])>
+                <a href="{{ route('farmasi.resep', ['id' => $p->id]) }}" @class(['block border-b border-[#EDF0F2] px-4 py-3 no-underline', 'bg-[#F1F9F4]' => $dipilih?->id === $p->id])>
                     <div class="flex items-center justify-between"><b>{{ $k->pasien->nama }}</b>
                         <span @class(['badge', 'b-g' => $p->obat_diserahkan_at, 'b-o' => ! $p->obat_diserahkan_at])>{{ $p->obat_diserahkan_at ? 'Diserahkan' : 'Menunggu' }}</span></div>
                     <div class="muted text-[12.5px]">{{ $k->tanggal->format('d-m-Y') }} · {{ $k->no_antrean }} · {{ $k->poli->nama }} · {{ count($p->resep) }} item obat</div>

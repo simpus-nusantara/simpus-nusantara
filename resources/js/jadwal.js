@@ -4,7 +4,7 @@ import { ambil } from './bpjs';
 const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 // Warna aksen per kelompok poli (kelas ditulis utuh agar ikut dibangun Tailwind).
 const AKSEN = [
-    ['border-l-[#714B67]', 'bg-[#714B67]/10 text-[#714B67]'],
+    ['border-l-[#15803D]', 'bg-[#15803D]/10 text-[#15803D]'],
     ['border-l-[#0E7C86]', 'bg-[#0E7C86]/10 text-[#0E7C86]'],
     ['border-l-[#B5651D]', 'bg-[#B5651D]/10 text-[#B5651D]'],
     ['border-l-[#3B6FB6]', 'bg-[#3B6FB6]/10 text-[#3B6FB6]'],

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Pendaftaran;
 
+use App\Enums\Modul;
 use App\Enums\TahapKunjungan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AsesmenRequest;
+use App\Jobs\KirimPcareJob;
 use App\Jobs\KirimSatuSehatJob;
 use App\Models\Asesmen;
 use App\Models\AturanPakai;
@@ -12,9 +14,9 @@ use App\Models\AuditLog;
 use App\Models\Kunjungan;
 use App\Models\LabTindakan;
 use App\Models\Nakes;
-use App\Models\Obat;
 use App\Models\NakesJadwal;
 use App\Models\NomorUrut;
+use App\Models\Obat;
 use App\Models\Pemeriksaan;
 use App\Models\Poli;
 use App\Models\Registrasi;
@@ -108,6 +110,10 @@ class PemeriksaanController extends Controller
                 'pulang' => $this->waktu($pemeriksaan?->getAttribute('pulang_at') ?: now()),
                 'kontrol' => (bool) old('rencana_kontrol', $pemeriksaan?->getAttribute('rencana_kontrol')),
             ],
+            'pulangTersimpan' => $pemeriksaan?->getAttribute('status_pulang'),
+            'rujukanPcare' => (object) (old('rujukan') ?? $pemeriksaan?->getAttribute('rujukan_pcare') ?? []),
+            'urlRujukan' => ['spesialis' => route('rujukan.spesialis'), 'sarana' => route('rujukan.sarana'), 'subspesialis' => route('rujukan.subspesialis', '__KODE__'), 'faskes' => route('rujukan.faskes')],
+            'hariIni' => now($kunjungan->puskesmas?->zona_waktu ?? 'Asia/Jakarta')->toDateString(),
             'terkunci' => ($pemeriksaan && $pemeriksaan->getAttribute('terkunci')) || ! in_array($kunjungan->tahap, self::TAHAP_AKTIF, true),
             'awal' => [
                 'keluhan' => old('keluhan_utama', $pemeriksaan ? $pemeriksaan->getAttribute('keluhan_utama') : $kunjungan->keluhan),
@@ -400,6 +406,39 @@ class PemeriksaanController extends Controller
     }
 
     /** Pencarian ICD-10 untuk kotak pilih diagnosa. */
+    /**
+     * Tujuan rujukan vertikal (spesialis). Null bila status pulangnya bukan Rujuk Vertikal. Isian TACC yang sudah ada dipertahankan.
+     *
+     * @param  array<string, mixed>  $isi
+     * @return array<string, mixed>|null
+     */
+    private function rujukanPcare(array $isi, ?Pemeriksaan $ada): ?array
+    {
+        $r = (array) ($isi['rujukan'] ?? []);
+
+        if (($isi['status_pulang'] ?? null) !== 'Rujuk Vertikal' || blank($r['kdppk'] ?? null)) {
+            return null;
+        }
+
+        $sarana = ($r['kdSarana'] ?? '') === '0' ? null : ($r['kdSarana'] ?? null);
+        $lama = (array) $ada?->getAttribute('rujukan_pcare');
+
+        return array_filter([
+            'jenis' => 'spesialis',
+            'kdppk' => $r['kdppk'],
+            'nmppk' => $r['nmppk'] ?? null,
+            'tglEstRujuk' => $r['tglEstRujuk'] ?? null,
+            'kdSpesialis' => $r['kdSpesialis'] ?? null,
+            'nmSpesialis' => $r['nmSpesialis'] ?? null,
+            'kdSubSpesialis' => $r['kdSubSpesialis'] ?? null,
+            'nmSubSpesialis' => $r['nmSubSpesialis'] ?? null,
+            'kdSarana' => $sarana,
+            'nmSarana' => $sarana === null ? null : ($r['nmSarana'] ?? null),
+            'kdTacc' => $lama['kdTacc'] ?? null,
+            'alasanTacc' => $lama['alasanTacc'] ?? null,
+        ], fn ($v) => $v !== null && $v !== '');
+    }
+
     public function icd(Request $request): JsonResponse
     {
         $q = $request->string('q')->trim()->toString();
@@ -415,6 +454,8 @@ class PemeriksaanController extends Controller
     public function update(Request $request, string $id): RedirectResponse
     {
         $selesai = $request->input('aksi') === 'selesai';
+        // Rujuk vertikal yang diselesaikan wajib punya faskes tujuan dan subspesialis; draft boleh belum lengkap.
+        $wajibRujukan = $selesai && $request->input('status_pulang') === 'Rujuk Vertikal' ? 'required' : 'nullable';
         $isi = $request->validate([
             'keluhan_utama' => ['required', 'string', 'max:500'],
             'lab_order' => ['nullable', 'array', 'max:30'],
@@ -430,6 +471,16 @@ class PemeriksaanController extends Controller
             'pulang_tgl' => [$selesai ? 'required' : 'nullable', 'date_format:Y-m-d'],
             'pulang_jam' => [$selesai ? 'required' : 'nullable', 'date_format:H:i'],
             'rencana_kontrol' => ['nullable', 'boolean'],
+            'rujukan' => ['nullable', 'array'],
+            'rujukan.kdppk' => [$wajibRujukan, 'string', 'max:20'],
+            'rujukan.nmppk' => ['nullable', 'string', 'max:150'],
+            'rujukan.tglEstRujuk' => [$wajibRujukan, 'date_format:Y-m-d'],
+            'rujukan.kdSpesialis' => ['nullable', 'string', 'max:10'],
+            'rujukan.nmSpesialis' => ['nullable', 'string', 'max:120'],
+            'rujukan.kdSubSpesialis' => [$wajibRujukan, 'regex:/^\d{1,6}$/'],
+            'rujukan.nmSubSpesialis' => ['nullable', 'string', 'max:120'],
+            'rujukan.kdSarana' => ['nullable', 'regex:/^\d{1,6}$/'],
+            'rujukan.nmSarana' => ['nullable', 'string', 'max:150'],
             ...$this->aturanVital(),
             'diagnosa' => [$selesai ? 'required' : 'nullable', 'array', 'max:20'],
             'diagnosa.*.kode' => ['required', 'string', Rule::exists('icd10', 'kode')],
@@ -445,6 +496,9 @@ class PemeriksaanController extends Controller
             'keluhan_utama.required' => 'Keluhan utama wajib diisi.',
             'diagnosa.*.kode.exists' => 'Kode diagnosa tidak dikenal.',
             'resep.*.aturan.required' => 'Aturan pakai obat wajib diisi.',
+            'rujukan.kdppk.required' => 'Pilih faskes rujukan untuk status Rujuk Vertikal.',
+            'rujukan.tglEstRujuk.required' => 'Isi tanggal rujuk untuk status Rujuk Vertikal.',
+            'rujukan.kdSubSpesialis.required' => 'Pilih subspesialis rujukan untuk status Rujuk Vertikal.',
         ]);
 
         $masuk = ($isi['masuk_tgl'] ?? null) ? Carbon::parse($isi['masuk_tgl'].' '.($isi['masuk_jam'] ?? '00:00')) : null;
@@ -486,6 +540,7 @@ class PemeriksaanController extends Controller
                 'masuk_at' => $masuk,
                 'pulang_at' => $pulang,
                 'rencana_kontrol' => (bool) ($isi['rencana_kontrol'] ?? false),
+                'rujukan_pcare' => $this->rujukanPcare($isi, $ada),
             ]);
 
             $this->sinkronKunjunganLab($kunjungan, $lab);
@@ -499,6 +554,7 @@ class PemeriksaanController extends Controller
             AuditLog::catat($selesai ? 'selesai' : 'ubah', 'Pemeriksaan', (string) $pemeriksaan->getKey(), detail: ['tahap' => $tahap->value]);
             if ($selesai) {
                 KirimSatuSehatJob::jadwalkan($kunjungan);
+                KirimPcareJob::jadwalkan($kunjungan);
             }
 
             return $tahap->value;
@@ -508,8 +564,11 @@ class PemeriksaanController extends Controller
             return redirect()->route('modul.pemeriksaan')->with('galat', 'Pemeriksaan sudah dikunci atau status kunjungan berubah.');
         }
 
+        // Selesai & terkunci: kembali ke daftar antrean (bila perannya punya akses), selain itu ke daftar pemeriksaan.
+        $daftar = in_array(Modul::Antrean, $request->user()->peran->modul(), true) ? 'modul.antrean' : 'modul.pemeriksaan';
+
         return $selesai
-            ? redirect()->route('modul.pemeriksaan')->with('status', 'Pemeriksaan selesai dan dikunci. Pasien diteruskan ke tahap: '.TahapKunjungan::from($hasil)->label().'.')
+            ? redirect()->route($daftar)->with('status', 'Pemeriksaan selesai dan dikunci. Pasien diteruskan ke tahap: '.TahapKunjungan::from($hasil)->label().'.')
             : back()->with('status', 'Draft pemeriksaan tersimpan.');
     }
 }

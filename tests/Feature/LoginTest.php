@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Support\Captcha;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
@@ -8,10 +9,45 @@ beforeEach(function () {
     $this->user = User::factory()->create(['username' => 'rina.k', 'email' => 'rina.k@simpus.test']);
 });
 
-function masuk(string $password, string $email = 'rina.k@simpus.test')
+function masuk(string $password, string $email = 'rina.k@simpus.test', ?string $captcha = null)
 {
-    return test()->post('/login', compact('email', 'password'));
+    test()->withSession(['captcha_jawaban' => ['a' => 10, 'b' => 5, 'hasil' => 15]]);
+
+    return test()->post('/login', ['email' => $email, 'password' => $password, 'captcha' => $captcha ?? '15']);
 }
+
+test('captcha salah atau kosong menolak login walau password benar', function () {
+    masuk('password', captcha: '14')->assertSessionHasErrors('captcha');
+    masuk('password', captcha: '')->assertSessionHasErrors('captcha');
+    $this->assertGuest();
+});
+
+test('captcha salah tidak menambah hitungan gagal akun', function () {
+    foreach (range(1, 6) as $_) {
+        masuk('salah', captcha: '1');
+    }
+    expect($this->user->fresh()->gagal_login)->toBe(0);
+});
+
+test('soal captcha hanya berlaku sekali', function () {
+    session(['captcha_jawaban' => ['a' => 10, 'b' => 5, 'hasil' => 15]]);
+
+    expect(Captcha::cocok('15'))->toBeTrue()
+        ->and(Captcha::cocok('15'))->toBeFalse();
+});
+
+test('jawaban captcha yang bukan angka wajar ditolak', function () {
+    foreach (['', 'abc', '15; DROP', '15.0', '-15', '1500'] as $jawaban) {
+        session(['captcha_jawaban' => ['a' => 10, 'b' => 5, 'hasil' => 15]]);
+        expect(Captcha::cocok($jawaban))->toBeFalse();
+    }
+});
+
+test('gambar captcha berupa png dan tidak disimpan cache', function () {
+    $r = $this->get('/login/captcha')->assertOk();
+    expect($r->headers->get('Content-Type'))->toBe('image/png')
+        ->and($r->headers->get('Cache-Control'))->toContain('no-store');
+});
 
 test('tamu diarahkan ke halaman masuk', function () {
     $this->get('/')->assertRedirect('/login');

@@ -38,7 +38,12 @@ class Integrasi extends Model
                 'secret_key' => ['Secret key', 'Secret key BPJS'],
                 'username_pcare' => ['Username PCare', 'Username akun PCare'],
                 'password_pcare' => ['Password PCare', 'Password akun PCare'],
+                'mjkn_password' => ['Password Mobile JKN', 'Password yang didaftarkan ke BPJS untuk layanan antrean Mobile JKN'],
             ],
+            // Boleh kosong saat Aktif: hanya perlu bila puskesmas menerima antrean dari Mobile JKN.
+            'opsional' => ['mjkn_password'],
+            // Isian teks (bukan rahasia) selain kode PPK.
+            'tambahan' => ['mjkn_username' => ['Username Mobile JKN', 'Username yang didaftarkan ke BPJS']],
         ],
         'satusehat' => [
             'nama' => 'SatuSehat',

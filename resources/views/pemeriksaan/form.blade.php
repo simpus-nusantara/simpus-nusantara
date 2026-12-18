@@ -68,7 +68,7 @@
         </section>
 
         <section class="rounded-lg border border-[#D9DFE5] bg-white">
-            <h2 class="m-0 border-l-4 border-[#714B67] bg-[#F7F8FB] px-5 py-3 text-[16px] font-bold uppercase">Keluhan Utama</h2>
+            <h2 class="m-0 border-l-4 border-[#15803D] bg-[#F7F8FB] px-5 py-3 text-[16px] font-bold uppercase">Keluhan Utama</h2>
             <div class="grid items-start gap-3 border-t border-[#EDF0F2] px-5 py-3 md:grid-cols-[220px_1fr]">
                 <label for="keluhan" class="font-bold">Keluhan Utama <span class="text-[#B42318]">*</span></label>
                 <div>
@@ -79,7 +79,7 @@
         </section>
 
         <section class="rounded-lg border border-[#D9DFE5] bg-white">
-            <div class="flex items-center justify-between gap-3 border-l-4 border-[#714B67] bg-[#F7F8FB] px-5 py-2">
+            <div class="flex items-center justify-between gap-3 border-l-4 border-[#15803D] bg-[#F7F8FB] px-5 py-2">
                 <h2 class="m-0 text-[16px] font-bold uppercase">Diagnosa</h2>
                 @unless ($terkunci)
                     <button type="button" class="btn sm p" @click="bukaModal('diagnosa')"><i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah Diagnosa</button>
@@ -134,7 +134,7 @@
         </section>
 
         <section class="rounded-lg border border-[#D9DFE5] bg-white">
-            <div class="flex items-center justify-between gap-3 border-l-4 border-[#714B67] bg-[#F7F8FB] px-5 py-2">
+            <div class="flex items-center justify-between gap-3 border-l-4 border-[#15803D] bg-[#F7F8FB] px-5 py-2">
                 <h2 class="m-0 text-[16px] font-bold uppercase">Tindakan</h2>
                 @unless ($terkunci)
                     <button type="button" class="btn sm p" @click="bukaModal('tindakan')"><i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah Tindakan</button>
@@ -168,7 +168,7 @@
         </section>
 
         <section class="rounded-lg border border-[#D9DFE5] bg-white">
-            <div class="flex items-center justify-between gap-3 border-l-4 border-[#714B67] bg-[#F7F8FB] px-5 py-2">
+            <div class="flex items-center justify-between gap-3 border-l-4 border-[#15803D] bg-[#F7F8FB] px-5 py-2">
                 <h2 class="m-0 text-[16px] font-bold uppercase">Order Laboratorium</h2>
                 @unless ($terkunci)
                     <button type="button" class="btn sm p" @click="bukaModal('lab')"><i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah Order Lab</button>
@@ -214,7 +214,7 @@
         </section>
 
         <section class="rounded-lg border border-[#D9DFE5] bg-white">
-            <div class="flex items-center justify-between gap-3 border-l-4 border-[#714B67] bg-[#F7F8FB] px-5 py-2">
+            <div class="flex items-center justify-between gap-3 border-l-4 border-[#15803D] bg-[#F7F8FB] px-5 py-2">
                 <h2 class="m-0 text-[16px] font-bold uppercase">Resep Obat</h2>
                 @unless ($terkunci)
                     <button type="button" class="btn sm p" @click="bukaModal('resep')"><i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah Obat</button>
@@ -247,7 +247,7 @@
 
         <section class="rounded-lg border border-[#D9DFE5] bg-white"
             x-data="rujukInternal(@js(['poli' => $poliRujukan, 'jadwal' => $jadwalRujukan, 'tanggal' => $kunjungan->tanggal->toDateString(), 'url' => route('pemeriksaan.rujuk', $kunjungan->id), 'terkirim' => $rujukan->map(fn ($r) => ['id' => $r->id, 'no_antrean' => $r->no_antrean, 'poli' => $r->poli->nama, 'dokter' => $r->nakes?->nama ?? 'Tidak ditentukan', 'catatan' => $r->rujukan_catatan, 'status' => $r->tahap->label()])->all()]))">
-            <div class="flex items-center justify-between gap-3 border-l-4 border-[#714B67] bg-[#F7F8FB] px-5 py-2">
+            <div class="flex items-center justify-between gap-3 border-l-4 border-[#15803D] bg-[#F7F8FB] px-5 py-2">
                 <h2 class="m-0 text-[16px] font-bold uppercase">Rujuk Internal</h2>
                 @unless ($terkunci)
                     <button type="button" class="btn sm p" @click="buka = true; pesan = ''"><i class="fa-solid fa-share" aria-hidden="true"></i> Rujuk Pasien</button>
@@ -307,18 +307,102 @@
             @endunless
         </section>
 
-        <section class="rounded-lg border border-[#D9DFE5] bg-white">
-            <h2 class="m-0 border-l-4 border-[#714B67] bg-[#F7F8FB] px-5 py-3 text-[16px] font-bold uppercase">Informasi Pulang</h2>
+        <section class="rounded-lg border border-[#D9DFE5] bg-white"
+            x-data="rujukVertikal(@js(['status' => $pulang['status'], 'awal' => $rujukanPcare, 'urls' => $urlRujukan, 'hariIni' => $hariIni]))">
+            <h2 class="m-0 border-l-4 border-[#15803D] bg-[#F7F8FB] px-5 py-3 text-[16px] font-bold uppercase">Informasi Pulang</h2>
             @php($baris = fn (string $label) => 'grid items-start gap-3 border-t border-[#EDF0F2] px-5 py-3 md:grid-cols-[220px_1fr]')
             <div class="{{ $baris('') }}">
                 <label for="status_pulang" class="font-bold">Status Pulang</label>
                 <div>
-                    <select id="status_pulang" name="status_pulang" class="inp" @disabled($terkunci)>
+                    <select id="status_pulang" name="status_pulang" class="inp" x-model="status" @change="ganti()" @disabled($terkunci)>
                         @foreach (\App\Models\Pemeriksaan::STATUS_PULANG as $o)<option value="{{ $o }}" @selected($pulang['status'] === $o)>{{ mb_strtoupper($o) }}</option>@endforeach
                     </select>
                     @error('status_pulang')<div class="text-[12px] text-red-700">{{ $message }}</div>@enderror
+                    @if (in_array($pulangTersimpan, ['Rujuk Vertikal', 'Rujuk Horizontal'], true))
+                        <a href="{{ route('pemeriksaan.surat-rujukan', $kunjungan->id) }}" target="_blank" rel="noopener" class="btn sm mt-2 w-fit" x-show="status === @js($pulangTersimpan)">
+                            <i class="fa-solid fa-print" aria-hidden="true"></i> Cetak Surat Rujukan
+                        </a>
+                    @endif
                 </div>
             </div>
+            <div class="{{ $baris('') }}" x-show="status === 'Rujuk Vertikal'" x-cloak>
+                <span class="font-bold">Faskes Rujukan</span>
+                <div>
+                    <template x-if="status === 'Rujuk Vertikal' && pilih">
+                        <div>
+                            <template x-for="[k, v] in Object.entries(pilih)" :key="k"><input type="hidden" :name="`rujukan[${k}]`" :value="v ?? ''"></template>
+                        </div>
+                    </template>
+                    <div class="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-[#BFE0CB] bg-[#F1F9F4] px-4 py-3" x-show="pilih">
+                        <div class="text-[13.5px] leading-relaxed">
+                            <div class="text-[15px] font-bold"><span x-text="pilih?.nmppk"></span> <span class="muted font-normal" x-text="`(${pilih?.kdppk})`"></span></div>
+                            <div>Spesialis: <b x-text="pilih?.nmSpesialis || '—'"></b> · Subspesialis: <b x-text="pilih?.nmSubSpesialis || '—'"></b></div>
+                            <div x-show="pilih?.nmSarana">Sarana: <b x-text="pilih?.nmSarana"></b></div>
+                            <div>Tanggal rujuk: <b x-text="tanggal(pilih?.tglEstRujuk)"></b></div>
+                        </div>
+                        @unless ($terkunci)
+                            <button type="button" class="btn sm" @click="bukaModal()"><i class="fa-solid fa-pen" aria-hidden="true"></i> Ubah</button>
+                        @endunless
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3" x-show="!pilih">
+                        <span class="text-[13px] text-[#B42318]">Faskes rujukan belum dipilih.</span>
+                        @unless ($terkunci)
+                            <button type="button" class="btn sm p" @click="bukaModal()"><i class="fa-solid fa-hospital" aria-hidden="true"></i> Pilih Faskes Rujukan</button>
+                        @endunless
+                    </div>
+                    @error('rujukan.kdppk')<div class="text-[12px] text-red-700">{{ $message }}</div>@enderror
+                    @error('rujukan.kdSubSpesialis')<div class="text-[12px] text-red-700">{{ $message }}</div>@enderror
+                    @error('rujukan.tglEstRujuk')<div class="text-[12px] text-red-700">{{ $message }}</div>@enderror
+                </div>
+            </div>
+            @unless ($terkunci)
+                <div class="ov !fixed z-40" x-show="buka" x-cloak @keydown.escape.window="buka = false">
+                    <div class="mod !max-w-[860px]" role="dialog" aria-modal="true" aria-labelledby="judul-rujuk-vertikal">
+                        <div class="mh"><span id="judul-rujuk-vertikal">Rujuk Vertikal — Spesialis</span><button type="button" class="btn sm" @click="buka = false" aria-label="Tutup">&times;</button></div>
+                        <div class="mb">
+                            <div class="alert r fw" x-show="galat" x-cloak role="alert"><span x-text="galat"></span></div>
+                            <div class="fw grid gap-3 md:grid-cols-2">
+                                <label class="min-w-0"><div class="lbl">Spesialis <span class="muted font-normal" x-show="muat === 'spesialis'" x-cloak>memuat…</span></div>
+                                    <select x-ref="spesialis"></select>
+                                </label>
+                                <label class="min-w-0"><div class="lbl">Subspesialis <span class="muted font-normal" x-show="muat === 'sub'" x-cloak>memuat…</span></div>
+                                    <select x-ref="subspesialis" disabled></select>
+                                    <div class="muted mt-1 text-[12.5px]" x-show="kdSpesialis && muat !== 'sub' && !subspesialis.length" x-cloak>Spesialis ini tidak memiliki subspesialis di referensi BPJS. Pilih spesialis lain.</div>
+                                </label>
+                            </div>
+                            <label class="fw"><div class="lbl">Sarana (opsional)</div>
+                                <select x-ref="sarana"></select>
+                            </label>
+                            <label class="fw"><div class="lbl">Tanggal Rujuk</div>
+                                <input class="inp" type="date" x-model="tgl" :min="hariIni" @change="faskes = null">
+                            </label>
+                            <div class="fw">
+                                <button type="button" class="btn p" :disabled="!bisaCari()" @click="cari()"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> <span x-text="muat === 'faskes' ? 'Mencari…' : 'Tampilkan Faskes Rujukan'"></span></button>
+                            </div>
+                            <div class="fw" x-show="faskes !== null" x-cloak>
+                                <div class="muted mb-1 text-[13px]" x-show="!faskes?.length">Tidak ada faskes rujukan untuk pilihan ini. Coba subspesialis, sarana, atau tanggal lain.</div>
+                                <div class="max-h-[360px] overflow-auto rounded-lg border border-[#E1E5EA]" x-show="faskes?.length">
+                                    <table class="w-full border-collapse text-[13px]">
+                                        <thead class="sticky top-0 bg-[#F7F8FB] text-left"><tr><th class="px-3 py-2">Rumah Sakit</th><th class="px-3 py-2">Kelas</th><th class="px-3 py-2 text-right">Jarak</th><th class="px-3 py-2 text-right">Kapasitas</th><th class="px-3 py-2"></th></tr></thead>
+                                        <tbody>
+                                            <template x-for="f in faskes" :key="f.kdppk">
+                                                <tr class="border-t border-[#EDF0F2] align-top">
+                                                    <td class="px-3 py-2"><div class="font-bold" x-text="f.nama"></div><div class="muted" x-text="`${f.kdppk} · ${f.wilayah}`"></div><div class="muted" x-text="f.alamat"></div><div class="muted" x-show="f.jadwal" x-text="f.jadwal"></div></td>
+                                                    <td class="px-3 py-2" x-text="f.kelas || '—'"></td>
+                                                    <td class="px-3 py-2 text-right whitespace-nowrap" x-text="`${f.jarak_km} km`"></td>
+                                                    <td class="px-3 py-2 text-right whitespace-nowrap" x-text="f.kapasitas ? `${f.jml_rujuk}/${f.kapasitas} (${f.persentase}%)` : '—'"></td>
+                                                    <td class="px-3 py-2 text-right"><button type="button" class="btn sm p" @click="pilihFaskes(f)">Pilih</button></td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mf"><button type="button" class="btn" @click="buka = false">Tutup</button></div>
+                    </div>
+                </div>
+            @endunless
             <div class="{{ $baris('') }}">
                 <label for="pemberi" class="font-bold">Pemberi Layanan</label>
                 <div>

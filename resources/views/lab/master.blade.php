@@ -38,7 +38,7 @@
         </nav>
 
         @if ($katalog)
-            <form class="flex flex-wrap items-center gap-3 border-b border-[#DCC8D8] bg-[#F0E7EE] px-6 py-2" method="POST" action="{{ route('lab.gunakan') }}" x-show="pilih.length" x-cloak>
+            <form class="flex flex-wrap items-center gap-3 border-b border-[#BFE0CB] bg-[#E3F3E9] px-6 py-2" method="POST" action="{{ route('lab.gunakan') }}" x-show="pilih.length" x-cloak>
                 @csrf
                 <template x-for="k in pilih" :key="k"><input type="hidden" name="kode[]" :value="k"></template>
                 <b x-text="pilih.length + ' tindakan dipilih'"></b>

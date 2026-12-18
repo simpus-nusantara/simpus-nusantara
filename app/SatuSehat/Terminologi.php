@@ -35,6 +35,7 @@ class Terminologi
         'Berobat Jalan' => ['kode' => 'home', 'display' => 'Home'],
         'Rujuk Vertikal' => ['kode' => 'other-hcf', 'display' => 'Other healthcare facility'],
         'Rujuk Horizontal' => ['kode' => 'other-hcf', 'display' => 'Other healthcare facility'],
+        'Rujuk Atas Permintaan (APS)' => ['kode' => 'aadvice', 'display' => 'Left against advice'],
         'Meninggal' => ['kode' => 'exp', 'display' => 'Expired'],
     ];
 

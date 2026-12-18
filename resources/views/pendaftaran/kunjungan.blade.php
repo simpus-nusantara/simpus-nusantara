@@ -4,7 +4,11 @@
     $bolehDaftar = auth()->user()->peran->boleh(\App\Enums\Modul::Pendaftaran);
     $bolehAsesmen = auth()->user()->peran->boleh(\App\Enums\Modul::Antrean);
     $bolehPeriksa = auth()->user()->peran->boleh(\App\Enums\Modul::Pemeriksaan);
-    $grid = 'grid-cols-[150px_140px_minmax(0,1.4fr)_110px_100px_minmax(0,1fr)_minmax(0,1fr)_90px_240px]';
+    // Kelas ditulis utuh agar ikut terbaca saat build Tailwind (tidak boleh disambung dari potongan teks).
+    $grid = $tampilPulang
+        ? 'grid-cols-[150px_140px_minmax(0,1.4fr)_110px_100px_minmax(0,1fr)_minmax(0,1fr)_90px_130px_240px]'
+        : 'grid-cols-[150px_140px_minmax(0,1.4fr)_110px_100px_minmax(0,1fr)_minmax(0,1fr)_90px_240px]';
+    $warnaPulang = ['Berobat Jalan' => 'b-g', 'Rujuk Vertikal' => 'b-b', 'Rujuk Horizontal' => 'b-b', 'Rujuk Atas Permintaan (APS)' => 'b-o', 'Meninggal' => 'b-r'];
 @endphp
 <x-layouts.app :title="$antrean ? 'Antrean Poli — Daftar Kunjungan' : 'Pendaftaran & Kunjungan — Kunjungan Hari Ini'">
     @if ($antrean)
@@ -66,7 +70,7 @@
         </nav>
         <main class="flex flex-col gap-3 px-6 py-4">
             <div class="sheet overflow-x-auto">
-                <div class="min-w-[1250px]">
+                <div class="{{ $tampilPulang ? 'min-w-[1380px]' : 'min-w-[1250px]' }}">
                     <div class="gr {{ $grid }}">
                         <div class="gh"><span class="hs">No. Registrasi</span></div>
                         <x-kolom-urut kunci="no" :urut="$urut" :arah="$arah">No. Antrean</x-kolom-urut>
@@ -76,6 +80,9 @@
                         <div class="gh"><span class="hs">Poli</span></div>
                         <div class="gh"><span class="hs">Dokter</span></div>
                         <x-kolom-urut kunci="jaminan" :urut="$urut" :arah="$arah">Penjamin</x-kolom-urut>
+                        @if ($tampilPulang)
+                            <div class="gh"><span class="hs">Status Pulang</span></div>
+                        @endif
                         <div class="gh r">Aksi</div>
                     </div>
                     @forelse ($daftar as $k)
@@ -84,8 +91,8 @@
                             <div class="gc nw gap-2">
                                 <b>{{ $k->no_antrean }}</b>
                                 @if (in_array($k->tahap, [\App\Enums\TahapKunjungan::Terdaftar, \App\Enums\TahapKunjungan::Asesmen, \App\Enums\TahapKunjungan::Menunggu, \App\Enums\TahapKunjungan::Dipanggil, \App\Enums\TahapKunjungan::Diperiksa], true))
-                                    <button type="button" class="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#D9DFE5] bg-white text-[#714B67] transition-colors hover:border-[#714B67] hover:bg-[#F2ECF0]"
-                                            :class="memanggil === '{{ $k->id }}' ? '!border-[#714B67] !bg-[#714B67] !text-white' : ''"
+                                    <button type="button" class="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#D9DFE5] bg-white text-[#15803D] transition-colors hover:border-[#15803D] hover:bg-[#EAF5EE]"
+                                            :class="memanggil === '{{ $k->id }}' ? '!border-[#15803D] !bg-[#15803D] !text-white' : ''"
                                             @click="panggil('{{ $k->id }}', '{{ route($aksiRute.'.panggil', $k->id) }}', @js($k->no_antrean), @js($k->poli->nama))"
                                             title="Panggil antrean {{ $k->no_antrean }}" aria-label="Panggil antrean {{ $k->no_antrean }}">
                                         <i class="fa-solid fa-volume-high text-[13px]" :class="memanggil === '{{ $k->id }}' ? 'fa-beat-fade' : ''" aria-hidden="true"></i>
@@ -148,16 +155,31 @@
                                     'url' => route($aksiRute.'.update', $k->id), 'tahapUrl' => route($aksiRute.'.tahap', $k->id), 'judul' => $k->no_antrean.' · '.$k->pasien->nama,
                                     'status' => $k->tahap->label(), 'nakes_id' => (string) $k->getAttribute('nakes_id'), 'keluhan' => (string) $k->keluhan, 'batal' => $k->tahap->bolehKe(\App\Enums\TahapKunjungan::Batal),
                                 ])];
+                                if ($bolehPeriksa && $tampilPulang && in_array($k->pemeriksaan?->status_pulang, ['Rujuk Vertikal', 'Rujuk Horizontal'], true)) {
+                                    $aksi[] = ['jenis' => 'link', 'label' => 'Cetak Surat Rujukan', 'ikon' => 'fa-print', 'href' => route('pemeriksaan.surat-rujukan', $k->id), 'baru' => true];
+                                }
                                 // Tombol yang tampil: aksi utama pertama, atau aksi pertama bila tidak ada; sisanya di menu.
                                 $kunci = collect($aksi)->search(fn ($a) => ! empty($a['utama']));
                                 $kunci = $kunci === false ? 0 : $kunci;
                                 $tampil = $aksi[$kunci];
                                 $sisa = array_values(array_filter($aksi, fn ($a, $n) => $n !== $kunci, ARRAY_FILTER_USE_BOTH));
                             @endphp
+                            @if ($tampilPulang)
+                                @php($pulang = $k->pemeriksaan?->status_pulang)
+                                <div class="gc">
+                                    @if ($pulang)
+                                        <div class="flex flex-col items-start gap-1">
+                                            <span class="badge {{ $warnaPulang[$pulang] ?? 'b-n' }} !whitespace-normal !leading-tight">{{ $pulang }}</span>
+                                        </div>
+                                    @else
+                                        <span class="muted">—</span>
+                                    @endif
+                                </div>
+                            @endif
                             <div class="gc act">
                                 @include('pendaftaran._aksi', ['a' => $tampil, 'menu' => false])
                                 @if ($sisa)
-                                    <div class="relative" x-data="{ b: false, atur() { const r = this.$refs.t.getBoundingClientRect(); const m = this.$refs.m; m.style.top = (r.bottom + 4) + 'px'; m.style.left = Math.max(8, r.right - m.offsetWidth) + 'px' } }" @click.outside="b = false" @keydown.escape.window="b = false" @scroll.window="b = false" @resize.window="b = false">
+                                    <div class="relative" x-data="{ b: false, atur() { const r = this.$refs.t.getBoundingClientRect(); const m = this.$refs.m; m.style.left = 'auto'; m.style.right = Math.max(8, window.innerWidth - r.right) + 'px'; const naik = r.bottom + 4 + m.offsetHeight > window.innerHeight - 8 && r.top - 4 - m.offsetHeight > 8; m.style.top = naik ? (r.top - 4 - m.offsetHeight) + 'px' : (r.bottom + 4) + 'px' } }" @click.outside="b = false" @keydown.escape.window="b = false" @scroll.window="b = false" @resize.window="b = false">
                                         <button type="button" class="btn sm" x-ref="t" @click="b = !b; $nextTick(() => atur())" :aria-expanded="b" aria-haspopup="menu" aria-label="Aksi lainnya"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button>
                                         <div x-ref="m" x-show="b" x-cloak role="menu" @click="b = false" class="fixed z-50 min-w-[210px] overflow-hidden rounded-lg border border-[#E1E5EA] bg-white py-1.5 shadow-[0_8px_24px_rgba(31,41,51,.16)]">
                                             @foreach ($sisa as $a)
@@ -232,7 +254,7 @@
                             <div class="lbl">Cara Bayar</div>
                             <div class="flex flex-wrap gap-2">
                                 @foreach (\App\Models\Pembayaran::METODE as $m)
-                                    <label class="flex cursor-pointer items-center gap-2 rounded-md border border-[#D9DFE5] px-3 py-2" :class="metode === @js($m) ? 'border-[#714B67] bg-[#F7F1F5] font-bold' : ''">
+                                    <label class="flex cursor-pointer items-center gap-2 rounded-md border border-[#D9DFE5] px-3 py-2" :class="metode === @js($m) ? 'border-[#15803D] bg-[#F7F1F5] font-bold' : ''">
                                         <input type="radio" name="metode" value="{{ $m }}" x-model="metode"> {{ $m }}
                                     </label>
                                 @endforeach

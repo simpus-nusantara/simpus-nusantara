@@ -10,8 +10,8 @@
 
 @theme {
     --font-sans: 'Inter', system-ui, sans-serif;
-    --color-utama: #714b67;
-    --color-utama-tua: #2e1d2a;
+    --color-utama: #15803D;
+    --color-utama-tua: #0A3D20;
 }
 [x-cloak] { display: none !important; }
 
@@ -23,14 +23,16 @@
 @layer components {
     /* Pilihan berbentuk tombol (radio) di modal. */
     .chip { display: inline-flex; align-items: center; }
-    .chip:has(input:checked) { background: #714b67; border-color: #714b67; color: #fff; font-weight: 600; }
+    .chip:has(input:checked) { background: #15803D; border-color: #15803D; color: #fff; font-weight: 600; }
     .chip:has(input:focus-visible) { outline: 2px solid #017e84; outline-offset: 2px; }
 }
 
 /* Dropdown cari (Tom Select) disamakan dengan .inp; awalan `body` agar menang dari tema bawaannya */
 body .ts-wrapper .ts-control, body .ts-wrapper.single .ts-control { min-height: 44px; align-items: center; border: 1px solid #bcc6cf; border-radius: 6px; padding: 0 12px; font: 14px 'Inter', sans-serif; color: #1f2933; box-shadow: none; background: #fff; background-image: none; }
-body .ts-wrapper.focus .ts-control { border-color: #714b67; box-shadow: none; }
+body .ts-wrapper.focus .ts-control { border-color: #15803D; box-shadow: none; }
 body .ts-wrapper .ts-control input { font: 14px 'Inter', sans-serif; color: #1f2933; }
+/* Daftar pilihan dipasang di <body>; harus di atas lapisan modal (z-40/50). */
+body > .ts-dropdown { z-index: 100; }
 body .ts-dropdown { border: 1px solid #bcc6cf; border-radius: 6px; font: 14px 'Inter', sans-serif; }
-body .ts-dropdown .active { background: #f0e7ee; color: #1f2933; }
+body .ts-dropdown .active { background: #E3F3E9; color: #1f2933; }
 body .ts-wrapper.disabled .ts-control { background: #f8fafb; opacity: .7; }
