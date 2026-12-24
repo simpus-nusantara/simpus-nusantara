@@ -31,6 +31,9 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
         $exceptions->render(function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() === 419 && $request->is('anjungan/*')) {
+                return redirect()->route('anjungan', $request->segment(2));
+            }
             if ($e->getStatusCode() === 419 && ! $request->expectsJson()) {
                 return redirect()->route('login')->with('peringatan', 'Sesi berakhir. Silakan masuk kembali.');
             }

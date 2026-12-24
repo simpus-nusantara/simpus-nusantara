@@ -1,7 +1,7 @@
 import { bacakan } from './suara';
 
 /** Daftar kunjungan: modal detail, resep, pembayaran, dan panggil antrean. */
-export default () => ({
+export default (suaraPetugas = true) => ({
     ubah: null,
     resep: null,
     bayar: null,
@@ -9,11 +9,11 @@ export default () => ({
     diterima: '',
     memanggil: null,
     // Kirim panggilan ke server (layar ruang tunggu menampilkannya), lalu bacakan di peramban ini.
-    async panggil(id, url, nomor, poli) {
+    async panggil(id, url, nomor, poli, nama) {
         if (this.memanggil) return;
         this.memanggil = id;
         // Suara dibunyikan langsung dari klik agar tidak diblokir peramban.
-        bacakan(nomor, poli);
+        if (suaraPetugas) bacakan(nomor, poli, nama);
         try {
             const token = document.querySelector('meta[name="csrf-token"]')?.content;
             const r = await fetch(url, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token } });

@@ -36,3 +36,7 @@ body > .ts-dropdown { z-index: 100; }
 body .ts-dropdown { border: 1px solid #bcc6cf; border-radius: 6px; font: 14px 'Inter', sans-serif; }
 body .ts-dropdown .active { background: #E3F3E9; color: #1f2933; }
 body .ts-wrapper.disabled .ts-control { background: #f8fafb; opacity: .7; }
+
+/* Tiket antrean anjungan untuk printer struk 80 mm. */
+@page struk { margin: 3mm; }
+.struk { page: struk; }

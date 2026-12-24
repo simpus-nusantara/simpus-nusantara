@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Modul;
+use App\Http\Controllers\Antrean\AnjunganController;
 use App\Http\Controllers\Antrean\LayarController;
 use App\Http\Controllers\AuditTrailController;
 use App\Http\Controllers\Auth\LoginController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\Pendaftaran\PasienExcelController;
 use App\Http\Controllers\Pendaftaran\PemeriksaanController;
 use App\Http\Controllers\Pendaftaran\RujukanPcareController;
 use App\Http\Controllers\ProfilController;
+use App\Http\Middleware\TautanAnjungan;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -253,10 +255,25 @@ Route::middleware(['auth', 'modul:lab'])->group(function () {
 Route::middleware(['auth', 'modul:display'])->group(function () {
     Route::get('modul/display', [LayarController::class, 'pengaturan'])->name('modul.display');
     Route::post('modul/display', [LayarController::class, 'ganti'])->name('layar.ganti');
+    Route::put('modul/display/suara', [LayarController::class, 'suara'])->name('layar.suara');
+    Route::post('modul/display/anjungan', [LayarController::class, 'gantiAnjungan'])->name('anjungan.ganti');
 });
 
 // Layar ruang tunggu: tanpa login, diamankan token acak per puskesmas.
-Route::middleware('throttle:120,1')->group(function () {
+// Hitungan batas diberi awalan sendiri agar tidak menghabiskan jatah login dari IP yang sama.
+Route::middleware('throttle:120,1,layar')->group(function () {
     Route::get('layar/{token}', [LayarController::class, 'tampil'])->name('layar');
     Route::get('layar/{token}/data', [LayarController::class, 'data'])->name('layar.data');
+});
+
+// Anjungan mandiri: tanpa login, diamankan token acak per puskesmas.
+Route::prefix('anjungan/{token}')->middleware(['throttle:120,1,anjungan', TautanAnjungan::class])->controller(AnjunganController::class)->group(function () {
+    Route::get('/', 'awal')->name('anjungan');
+    // Dibatasi lebih ketat: mencegah orang menebak-nebak NIK.
+    Route::post('/', 'cek')->middleware('throttle:15,1,anjungan-cek')->name('anjungan.cek');
+    Route::get('pilih', 'pilih')->name('anjungan.pilih');
+    Route::post('ambil', 'ambil')->name('anjungan.ambil');
+    Route::post('checkin', 'checkin')->name('anjungan.checkin');
+    Route::post('cetak-ulang', 'cetakUlang')->name('anjungan.cetak-ulang');
+    Route::get('tiket', 'tiket')->name('anjungan.tiket');
 });

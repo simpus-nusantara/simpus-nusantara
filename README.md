@@ -141,6 +141,16 @@ php artisan serve           # http://localhost:8000
 
 Di lingkungan `local`, seeder membuat puskesmas demo dan akun untuk tiap peran (lihat `database/seeders/DatabaseSeeder.php`). Di produksi, hanya data referensi (wilayah, ICD-10, ICD-9-CM, katalog lab) yang di-seed. Buat puskesmas dan akun admin pertama secara manual.
 
+### Layar antrean seketika (Laravel Reverb)
+
+Set `BROADCAST_CONNECTION=reverb` dan isi `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` di `.env` (atau jalankan `php artisan reverb:install`), lalu:
+
+```bash
+php artisan reverb:start    # port 8080
+```
+
+Di server, jalankan perintah itu lewat Supervisor atau systemd, buka portnya (atau lewatkan lewat proxy, lihat `REVERB_BROWSER_*` di `.env.example`), dan jalankan `php artisan reverb:restart` setiap kali deploy. Tanpa Reverb layar tetap berjalan, memeriksa panggilan tiap 3 detik.
+
 ## Pengembangan
 
 ```bash

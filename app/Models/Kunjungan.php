@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TahapKunjungan;
+use App\Events\PanggilanAntrean;
 use App\Models\Concerns\BelongsToPuskesmas;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property TahapKunjungan $tahap
@@ -24,6 +26,16 @@ use Illuminate\Support\Carbon;
 class Kunjungan extends Model
 {
     use BelongsToPuskesmas, HasUuids;
+
+    protected static function booted(): void
+    {
+        // Berlaku untuk semua jalur panggilan (tombol panggil maupun perpindahan tahap).
+        static::saved(function (Kunjungan $kunjungan) {
+            if ($kunjungan->wasChanged('dipanggil_at')) {
+                DB::afterCommit(fn () => PanggilanAntrean::siarkan($kunjungan));
+            }
+        });
+    }
 
     /** @return BelongsTo<Registrasi, $this> */
     public function registrasi(): BelongsTo

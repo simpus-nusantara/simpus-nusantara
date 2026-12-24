@@ -10,7 +10,6 @@ use App\Models\AuditLog;
 use App\Models\Kunjungan;
 use App\Models\Nakes;
 use App\Models\NakesJadwal;
-use App\Models\NomorUrut;
 use App\Models\Pasien;
 use App\Models\Poli;
 use App\Models\Registrasi;
@@ -20,7 +19,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class KunjunganController extends Controller
@@ -135,51 +133,8 @@ class KunjunganController extends Controller
         $data = $request->safe()->except('no_bpjs', 'items');
         $tanggal = $data['tanggal'] ?? now($request->user()?->puskesmas->zona_waktu)->toDateString();
 
-        $registrasi = DB::transaction(function () use ($request, $pasien, $tanggal, $data): Registrasi {
-            // Penghitung diambil lebih dulu: barisnya terkunci, jadi pendaftaran ganda ikut antre.
-            $registrasi = Registrasi::create([
-                'pasien_id' => $pasien->getKey(),
-                'tanggal' => $tanggal,
-                'no_registrasi' => sprintf('REG-%s-%03d', str_replace('-', '', $tanggal), NomorUrut::ambil("registrasi:{$tanggal}")),
-                'jaminan' => $data['jaminan'],
-                'pj_nama' => $data['pj_nama'] ?? $pasien->nama,
-                'pj_hubungan' => $data['pj_hubungan'] ?? 'Pasien Sendiri',
-            ]);
-
-            if ($request->filled('no_bpjs')) {
-                $pasien->update(['no_bpjs' => $request->validated('no_bpjs')]);
-            }
-
-            foreach ($request->validated('items') as $item) {
-                $poli = Poli::findOrFail($item['poli_id']);
-                $nomor = NomorUrut::ambil("antrean:{$poli->getKey()}:{$tanggal}");
-
-                $ganda = $pasien->kunjungan()->where('poli_id', $poli->getKey())->where('tanggal', $tanggal)
-                    ->whereNotIn('tahap', [TahapKunjungan::Selesai, TahapKunjungan::Batal, TahapKunjungan::TidakHadir])->exists();
-
-                if ($ganda) {
-                    throw ValidationException::withMessages(['items' => "Pasien sudah terdaftar di {$poli->getAttribute('nama')} pada tanggal tersebut."]);
-                }
-
-                $kunjungan = Kunjungan::create([
-                    'registrasi_id' => $registrasi->getKey(),
-                    'pasien_id' => $pasien->getKey(),
-                    'poli_id' => $poli->getKey(),
-                    'nakes_id' => $item['nakes_id'] ?? null,
-                    'keluhan' => $data['keluhan'],
-                    'jaminan' => $registrasi->jaminan,
-                    'tanggal' => $tanggal,
-                    'no_antrean' => sprintf('%s-%03d', $poli->getAttribute('awalan'), $nomor),
-                    'tahap' => TahapKunjungan::Terdaftar,
-                    'pj_nama' => $registrasi->pj_nama,
-                    'pj_hubungan' => $registrasi->pj_hubungan,
-                ]);
-                AuditLog::catat('buat', 'Kunjungan', (string) $kunjungan->getKey(), detail: ['no_registrasi' => $registrasi->no_registrasi, 'no_antrean' => $kunjungan->no_antrean]);
-                KirimPcareJob::jadwalkan($kunjungan);
-            }
-
-            return $registrasi;
-        }, 3);
+        $registrasi = Registrasi::daftarkan($pasien, $tanggal, $data, $request->validated('items'),
+            noBpjs: $request->filled('no_bpjs') ? $request->validated('no_bpjs') : null);
 
         return redirect()->route('kunjungan.tiket', $registrasi->getKey())->with('status', "Registrasi {$registrasi->no_registrasi} terdaftar: ".$registrasi->antrean->pluck('no_antrean')->implode(', '));
     }
@@ -243,7 +198,8 @@ class KunjunganController extends Controller
             foreach ($sasaran as $k) {
                 $k->update([
                     'tahap' => $tujuan,
-                    ...($tujuan === TahapKunjungan::Dipanggil ? ['dipanggil_at' => now()] : []),
+                    // Panggil Asesmen juga tampil di layar, sekali saja walau pasien terdaftar di beberapa poli.
+                    ...($tujuan === TahapKunjungan::Dipanggil || ($tujuan === TahapKunjungan::Asesmen && $k->getKey() === $id) ? ['dipanggil_at' => now()] : []),
                 ]);
                 AuditLog::catat('ubah', 'Kunjungan', (string) $k->getKey(), detail: ['tahap' => $tujuan->value]);
                 // Mobile JKN dikabari soal kehadiran dan pembatalan; check-in dari antrean online memulai pengiriman.

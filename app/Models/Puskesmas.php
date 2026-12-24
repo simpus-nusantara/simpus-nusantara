@@ -17,6 +17,23 @@ class Puskesmas extends Model
     /** @use HasFactory<PuskesmasFactory> */
     use HasFactory, HasUuids;
 
+    /** Pilihan tempat suara panggilan antrean dibunyikan: nilai => label. */
+    public const SUARA_PANGGILAN = [
+        'layar' => 'Hanya di display antrean (TV)',
+        'petugas' => 'Hanya di komputer yang memanggil',
+        'keduanya' => 'Keduanya',
+    ];
+
+    public function suaraDiLayar(): bool
+    {
+        return $this->getAttribute('suara_panggilan') !== 'petugas';
+    }
+
+    public function suaraDiPetugas(): bool
+    {
+        return $this->getAttribute('suara_panggilan') !== 'layar';
+    }
+
     /** @return HasMany<User, $this> */
     public function users(): HasMany
     {

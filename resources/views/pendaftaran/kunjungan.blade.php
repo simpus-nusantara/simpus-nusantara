@@ -29,7 +29,7 @@
             <a class="m on" href="{{ route('modul.pendaftaran') }}"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i>Kunjungan Hari Ini</a>
         </x-nav>
     @endif
-    <div x-data="kunjunganDaftar">
+    <div x-data="kunjunganDaftar(@js(auth()->user()->puskesmas->suaraDiPetugas()))">
         <form method="GET" action="{{ route($rute) }}">
             <input type="hidden" name="tab" value="{{ $tab }}">
             <div class="cp">
@@ -93,7 +93,7 @@
                                 @if (in_array($k->tahap, [\App\Enums\TahapKunjungan::Terdaftar, \App\Enums\TahapKunjungan::Asesmen, \App\Enums\TahapKunjungan::Menunggu, \App\Enums\TahapKunjungan::Dipanggil, \App\Enums\TahapKunjungan::Diperiksa], true))
                                     <button type="button" class="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#D9DFE5] bg-white text-[#15803D] transition-colors hover:border-[#15803D] hover:bg-[#EAF5EE]"
                                             :class="memanggil === '{{ $k->id }}' ? '!border-[#15803D] !bg-[#15803D] !text-white' : ''"
-                                            @click="panggil('{{ $k->id }}', '{{ route($aksiRute.'.panggil', $k->id) }}', @js($k->no_antrean), @js($k->poli->nama))"
+                                            @click="panggil('{{ $k->id }}', '{{ route($aksiRute.'.panggil', $k->id) }}', @js($k->no_antrean), @js($k->poli->nama), @js($k->pasien->nama))"
                                             title="Panggil antrean {{ $k->no_antrean }}" aria-label="Panggil antrean {{ $k->no_antrean }}">
                                         <i class="fa-solid fa-volume-high text-[13px]" :class="memanggil === '{{ $k->id }}' ? 'fa-beat-fade' : ''" aria-hidden="true"></i>
                                     </button>

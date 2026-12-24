@@ -135,7 +135,7 @@ test('puskesmas lain tidak bisa membuka pasien atau mengubah antrean', function 
     $this->assertDatabaseHas('pasien', ['nama' => 'Lain', 'no_rm' => 'RM-000001']);
 });
 
-test('layar antrean publik hanya menampilkan nomor milik puskesmasnya', function () {
+test('layar antrean publik menampilkan panggilan milik puskesmasnya', function () {
     daftarkan(pasienBaru());
     foreach (['asesmen', 'menunggu', 'dipanggil'] as $tahap) {
         $this->post('/antrean/'.Kunjungan::firstOrFail()->id.'/tahap', ['tahap' => $tahap]);
@@ -149,7 +149,8 @@ test('layar antrean publik hanya menampilkan nomor milik puskesmasnya', function
     $this->getJson("/layar/{$token}/data")->assertOk()
         ->assertJsonPath('dipanggil.nomor', 'A-001')
         ->assertJsonPath('poli.0.sedang', 'A-001')
-        ->assertDontSee('Siti');
+        ->assertJsonPath('dipanggil.nama', Kunjungan::withoutGlobalScopes()->firstOrFail()->pasien()->withoutGlobalScopes()->value('nama'))
+        ->assertDontSee('RM-');
     $this->getJson('/layar/salah/data')->assertNotFound();
 });
 
