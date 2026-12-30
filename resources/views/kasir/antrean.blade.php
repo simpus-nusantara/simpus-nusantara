@@ -25,6 +25,7 @@
                 @if ($dipilih)
                     <h3 class="m-0">{{ $dipilih->pasien->nama }} ({{ $dipilih->pasien->no_rm }})</h3>
                     <div class="muted mb-3 text-[13px]">{{ $dipilih->no_antrean }} · {{ $dipilih->poli->nama }} · {{ $dipilih->nakes?->nama ?? '—' }}</div>
+                    <x-panggil-loket :kunjungan="$dipilih" tujuan="Kasir" class="mb-3" />
                     <table class="w-full text-left text-[13.5px]">
                         <thead class="bg-[#F7F8FA]"><tr><th class="px-3 py-2">Rincian</th><th class="px-3 py-2 text-right">Tarif</th><th class="px-3 py-2 text-right">Qty</th><th class="px-3 py-2 text-right">Subtotal</th></tr></thead>
                         <tbody>

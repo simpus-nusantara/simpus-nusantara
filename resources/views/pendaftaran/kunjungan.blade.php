@@ -90,10 +90,19 @@
                             <div class="gc nw">{{ $k->registrasi->no_registrasi }}</div>
                             <div class="gc nw gap-2">
                                 <b>{{ $k->no_antrean }}</b>
-                                @if (in_array($k->tahap, [\App\Enums\TahapKunjungan::Terdaftar, \App\Enums\TahapKunjungan::Asesmen, \App\Enums\TahapKunjungan::Menunggu, \App\Enums\TahapKunjungan::Dipanggil, \App\Enums\TahapKunjungan::Diperiksa], true))
+                                @php
+                                    $bisaPanggil = match ($k->tahap) {
+                                        \App\Enums\TahapKunjungan::Farmasi => auth()->user()->peran->boleh(\App\Enums\Modul::Farmasi),
+                                        \App\Enums\TahapKunjungan::Kasir => auth()->user()->peran->boleh(\App\Enums\Modul::Kasir),
+                                        \App\Enums\TahapKunjungan::Terdaftar, \App\Enums\TahapKunjungan::Asesmen, \App\Enums\TahapKunjungan::Menunggu, \App\Enums\TahapKunjungan::Dipanggil, \App\Enums\TahapKunjungan::Diperiksa => $bolehAsesmen || $bolehDaftar,
+                                        default => false,
+                                    };
+                                    $tujuanPanggil = in_array($k->tahap, [\App\Enums\TahapKunjungan::Farmasi, \App\Enums\TahapKunjungan::Kasir], true) ? ucfirst($k->tahap->value) : $k->poli->nama;
+                                @endphp
+                                @if ($bisaPanggil)
                                     <button type="button" class="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#D9DFE5] bg-white text-[#15803D] transition-colors hover:border-[#15803D] hover:bg-[#EAF5EE]"
                                             :class="memanggil === '{{ $k->id }}' ? '!border-[#15803D] !bg-[#15803D] !text-white' : ''"
-                                            @click="panggil('{{ $k->id }}', '{{ route($aksiRute.'.panggil', $k->id) }}', @js($k->no_antrean), @js($k->poli->nama), @js($k->pasien->nama))"
+                                            @click="panggil('{{ $k->id }}', '{{ route($aksiRute.'.panggil', $k->id) }}', @js($k->no_antrean), @js($tujuanPanggil), @js($k->pasien->nama))"
                                             title="Panggil antrean {{ $k->no_antrean }}" aria-label="Panggil antrean {{ $k->no_antrean }}">
                                         <i class="fa-solid fa-volume-high text-[13px]" :class="memanggil === '{{ $k->id }}' ? 'fa-beat-fade' : ''" aria-hidden="true"></i>
                                     </button>
@@ -114,6 +123,9 @@
                                 $peran = auth()->user()->peran;
                                 // Tiap aksi: satu entri. Aksi "utama" pertama tampil sebagai tombol; sisanya masuk menu titik tiga.
                                 $aksi = [];
+                                $perawat = $peran === \App\Enums\Peran::Perawat;
+                                $farmasi = $peran === \App\Enums\Peran::Apotek;
+                                $kasir = $peran === \App\Enums\Peran::Kasir;
                                 if ($bolehAsesmen && $k->tahap === \App\Enums\TahapKunjungan::Asesmen) {
                                     $aksi[] = ['jenis' => 'link', 'utama' => true, 'p' => true, 'label' => 'Isi Asesmen', 'ikon' => 'fa-clipboard-list', 'href' => route('asesmen.edit', $k->id)];
                                 }
@@ -123,12 +135,14 @@
                                 if ($k->lab_permintaan && $peran->boleh(\App\Enums\Modul::Lab) && in_array($k->tahap, [\App\Enums\TahapKunjungan::Menunggu, \App\Enums\TahapKunjungan::Dipanggil, \App\Enums\TahapKunjungan::Diperiksa, \App\Enums\TahapKunjungan::Selesai], true)) {
                                     $aksi[] = ['jenis' => 'link', 'utama' => true, 'p' => true, 'label' => $k->tahap === \App\Enums\TahapKunjungan::Selesai ? 'Lihat Hasil Lab' : 'Isi Hasil Lab', 'ikon' => 'fa-vial-circle-check', 'href' => route('lab.hasil', $k->id)];
                                 }
-                                if (! $k->lab_permintaan && $bolehPeriksa && in_array($k->tahap, [\App\Enums\TahapKunjungan::Menunggu, \App\Enums\TahapKunjungan::Dipanggil, \App\Enums\TahapKunjungan::Diperiksa], true)) {
-                                    $aksi[] = ['jenis' => 'link', 'utama' => true, 'p' => true, 'label' => 'Isi Pemeriksaan', 'ikon' => 'fa-stethoscope', 'href' => route('pemeriksaan.edit', $k->id)];
+                                if (! $k->lab_permintaan && $bolehPeriksa && ! $perawat && ($k->pemeriksaan || in_array($k->tahap, [\App\Enums\TahapKunjungan::Menunggu, \App\Enums\TahapKunjungan::Dipanggil, \App\Enums\TahapKunjungan::Diperiksa], true))) {
+                                    // Pemeriksaan yang sudah diselesaikan terkunci: hanya bisa dilihat.
+                                    $label = ! $k->pemeriksaan ? 'Input Pemeriksaan' : ($k->pemeriksaan->terkunci ? 'Lihat Pemeriksaan' : 'Edit Pemeriksaan');
+                                    $aksi[] = ['jenis' => 'link', 'utama' => true, 'p' => true, 'label' => $label, 'ikon' => 'fa-stethoscope', 'href' => route('pemeriksaan.edit', $k->id)];
                                 }
                                 if ($k->tahap === \App\Enums\TahapKunjungan::Kasir && ! $k->lab_permintaan && $k->pemeriksaan && $peran->boleh(\App\Enums\Modul::Kasir)) {
                                     $rincian = $k->pemeriksaan->rincianTagihan();
-                                    $aksi[] = ['jenis' => 'klik', 'utama' => true, 'p' => true, 'label' => 'Pembayaran', 'ikon' => 'fa-cash-register', 'klik' => "metode = 'Tunai'; diterima = ''; bayar = ".\Illuminate\Support\Js::from([
+                                    $aksi[] = ['jenis' => 'klik', 'utama' => true, 'p' => true, 'label' => 'Input Pembayaran', 'ikon' => 'fa-cash-register', 'klik' => "metode = 'Tunai'; diterima = ''; bayar = ".\Illuminate\Support\Js::from([
                                         'judul' => 'Pembayaran · '.$k->no_antrean.' · '.$k->pasien->nama, 'rm' => $k->pasien->no_rm, 'poli' => $k->poli->nama, 'dokter' => $k->nakes?->nama ?? '—',
                                         'rincian' => $rincian, 'total' => (int) array_sum(array_column($rincian, 'subtotal')), 'url' => route('kasir.bayar', $k->id),
                                     ])];
@@ -136,8 +150,9 @@
                                 if ($k->pembayaran && $peran->boleh(\App\Enums\Modul::Kasir)) {
                                     $aksi[] = ['jenis' => 'link', 'utama' => true, 'label' => 'Cetak Kwitansi', 'ikon' => 'fa-print', 'href' => route('kasir.kwitansi', $k->pembayaran->id), 'baru' => true];
                                 }
-                                if (! $k->lab_permintaan && $k->pemeriksaan && count($k->pemeriksaan->resep ?? []) && $k->tahap !== \App\Enums\TahapKunjungan::Kasir) {
-                                    $aksi[] = ['jenis' => 'klik', 'label' => 'Lihat Resep', 'ikon' => 'fa-prescription-bottle-medical', 'klik' => 'resep = '.\Illuminate\Support\Js::from([
+                                if (! $k->lab_permintaan && $k->pemeriksaan && count($k->pemeriksaan->resep ?? []) && ! $kasir && ($farmasi || $k->tahap !== \App\Enums\TahapKunjungan::Kasir)) {
+                                    $proses = $farmasi && $k->tahap === \App\Enums\TahapKunjungan::Farmasi;
+                                    $aksi[] = ['jenis' => 'klik', 'utama' => $farmasi, 'p' => $proses, 'label' => $proses ? 'Proses Resep' : 'Lihat Resep', 'ikon' => 'fa-prescription-bottle-medical', 'klik' => 'resep = '.\Illuminate\Support\Js::from([
                                         'judul' => 'Resep · '.$k->no_antrean.' · '.$k->pasien->nama, 'dokter' => $k->nakes?->nama ?? '—', 'alergi' => (string) $k->pasien->alergi,
                                         'diserahkan' => $k->pemeriksaan->obat_diserahkan_at?->format('d-m-Y H:i'),
                                         'item' => collect($k->pemeriksaan->resep)->map(fn ($r) => ['nama' => $r['nama'] ?? '—', 'qty' => $r['qty'] ?? '', 'aturan' => $r['aturan'] ?? ''])->values()->all(),
@@ -145,13 +160,13 @@
                                         'url' => $peran->boleh(\App\Enums\Modul::Farmasi) && $k->tahap === \App\Enums\TahapKunjungan::Farmasi ? route('farmasi.resep', ['id' => $k->pemeriksaan->id]) : null,
                                     ])];
                                 }
-                                foreach ($k->lab_permintaan ? [] : $k->tahap->tombol() as [$tujuan, $label, $kelas]) {
+                                foreach ($k->lab_permintaan || ! $bolehAsesmen ? [] : $k->tahap->tombol() as [$tujuan, $label, $kelas]) {
                                     if ($tujuan === \App\Enums\TahapKunjungan::Menunggu && $k->tahap === \App\Enums\TahapKunjungan::Asesmen) {
                                         continue;
                                     }
                                     $aksi[] = ['jenis' => 'form', 'utama' => $kelas === 'p', 'p' => $kelas === 'p', 'bahaya' => $kelas === 'd', 'label' => $label, 'url' => route($aksiRute.'.tahap', $k->id), 'isi' => ['tahap' => $tujuan->value]];
                                 }
-                                $aksi[] = ['jenis' => 'klik', 'label' => 'Detail', 'ikon' => 'fa-circle-info', 'klik' => 'ubah = '.\Illuminate\Support\Js::from([
+                                if ($bolehAsesmen || $bolehDaftar) $aksi[] = ['jenis' => 'klik', 'label' => 'Detail', 'ikon' => 'fa-circle-info', 'klik' => 'ubah = '.\Illuminate\Support\Js::from([
                                     'url' => route($aksiRute.'.update', $k->id), 'tahapUrl' => route($aksiRute.'.tahap', $k->id), 'judul' => $k->no_antrean.' · '.$k->pasien->nama,
                                     'status' => $k->tahap->label(), 'nakes_id' => (string) $k->getAttribute('nakes_id'), 'keluhan' => (string) $k->keluhan, 'batal' => $k->tahap->bolehKe(\App\Enums\TahapKunjungan::Batal),
                                 ])];
@@ -161,7 +176,7 @@
                                 // Tombol yang tampil: aksi utama pertama, atau aksi pertama bila tidak ada; sisanya di menu.
                                 $kunci = collect($aksi)->search(fn ($a) => ! empty($a['utama']));
                                 $kunci = $kunci === false ? 0 : $kunci;
-                                $tampil = $aksi[$kunci];
+                                $tampil = $aksi[$kunci] ?? null;
                                 $sisa = array_values(array_filter($aksi, fn ($a, $n) => $n !== $kunci, ARRAY_FILTER_USE_BOTH));
                             @endphp
                             @if ($tampilPulang)
@@ -177,7 +192,9 @@
                                 </div>
                             @endif
                             <div class="gc act">
-                                @include('pendaftaran._aksi', ['a' => $tampil, 'menu' => false])
+                                @if ($tampil)
+                                    @include('pendaftaran._aksi', ['a' => $tampil, 'menu' => false])
+                                @endif
                                 @if ($sisa)
                                     <div class="relative" x-data="{ b: false, atur() { const r = this.$refs.t.getBoundingClientRect(); const m = this.$refs.m; m.style.left = 'auto'; m.style.right = Math.max(8, window.innerWidth - r.right) + 'px'; const naik = r.bottom + 4 + m.offsetHeight > window.innerHeight - 8 && r.top - 4 - m.offsetHeight > 8; m.style.top = naik ? (r.top - 4 - m.offsetHeight) + 'px' : (r.bottom + 4) + 'px' } }" @click.outside="b = false" @keydown.escape.window="b = false" @scroll.window="b = false" @resize.window="b = false">
                                         <button type="button" class="btn sm" x-ref="t" @click="b = !b; $nextTick(() => atur())" :aria-expanded="b" aria-haspopup="menu" aria-label="Aksi lainnya"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button>

@@ -82,7 +82,6 @@ class PemeriksaanController extends Controller
             'kunjungan' => $kunjungan,
             'pasien' => $pasien,
             'alamat' => collect([$pasien->alamat, Wilayah::lengkap($pasien->wilayah_kode)])->filter()->implode(', '),
-            'antrean' => $this->antreanHariIni()->when(! $this->antreanHariIni()->contains('id', $id), fn (Collection $c) => $c->push($kunjungan->loadMissing('pasien', 'poli'))),
             'vital' => $vital,
             'vitalDariSebelumnya' => $vitalSebelumnya,
             'lama' => Registrasi::query()->where('pasien_id', $pasien->getKey())->where('id', '!=', $kunjungan->getAttribute('registrasi_id'))->exists(),

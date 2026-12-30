@@ -1,6 +1,7 @@
 @props(['title', 'halaman' => null])
 <x-layouts.app :title="$title">
     <x-nav judul="Kasir">
+        <a class="m" href="{{ route('modul.antrean') }}"><i class="fa-solid fa-list-ol" aria-hidden="true"></i>Papan Antrean</a>
         <a @class(['m', 'on' => request()->routeIs('kasir.antrean', 'modul.kasir')]) href="{{ route('kasir.antrean') }}"><i class="fa-solid fa-cash-register" aria-hidden="true"></i>Antrean Pembayaran</a>
         <a @class(['m', 'on' => request()->routeIs('kasir.riwayat')]) href="{{ route('kasir.riwayat') }}"><i class="fa-solid fa-receipt" aria-hidden="true"></i>Riwayat Pembayaran</a>
         <a @class(['m', 'on' => request()->routeIs('kasir.tutup*')]) href="{{ route('kasir.tutup') }}"><i class="fa-solid fa-lock" aria-hidden="true"></i>Tutup Kasir</a>

@@ -93,7 +93,7 @@ class KunjunganDummySeeder extends Seeder
 
         $registrasi = Registrasi::create([
             'pasien_id' => $p->getKey(), 'tanggal' => $tanggal, 'jaminan' => $jaminan,
-            'no_registrasi' => sprintf('REG-%s-%03d', str_replace('-', '', $tanggal), NomorUrut::ambil("registrasi:{$tanggal}")),
+            'no_registrasi' => Registrasi::nomorBaru($tanggal, [$poli->nama]),
             'pj_nama' => $p->nama.' (dummy)', 'pj_hubungan' => 'Pasien Sendiri',
         ]);
         $kunjungan = Kunjungan::create([

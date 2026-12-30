@@ -27,3 +27,36 @@ export default ({ baris, kosong, url, buka, vals }) => ({
         this.pilih = dicentang ? baris.map((b) => b.id) : [];
     },
 });
+
+/** Isian password di modal: tombol mata, dan password tersimpan diambil hanya saat diminta. */
+export const sandi = (nama, pola, tanda) => ({
+    tampak: false,
+    asli: null,
+    init() {
+        this.$watch('modal', () => {
+            this.tampak = false;
+            this.asli = null;
+        });
+    },
+    kosongkan() {
+        if (this.vals[nama] === tanda) this.vals[nama] = '';
+    },
+    pulihkan() {
+        if (this.vals[nama] === '' && this.modal?.vals?.[nama] === tanda) this.vals[nama] = tanda;
+    },
+    async lihat() {
+        if (this.tampak) {
+            if (this.asli !== null && this.vals[nama] === this.asli) this.vals[nama] = tanda;
+            this.tampak = false;
+            this.asli = null;
+            return;
+        }
+        if (this.vals[nama] === tanda) {
+            const id = this.modal.id;
+            const r = await fetch(pola.replace('__id__', id), { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content } });
+            if (!r.ok || this.modal?.id !== id) return;
+            this.asli = this.vals[nama] = (await r.json()).nilai;
+        }
+        this.tampak = true;
+    },
+});

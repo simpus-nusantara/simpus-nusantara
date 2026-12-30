@@ -109,7 +109,11 @@ Berjalan otomatis di antrean kerja (`php artisan queue:work`), berurutan dan ide
 - Semua langkah terlihat di Konfigurasi → **Monitoring PCare**, lengkap dengan kirim ulang per kunjungan.
 - Tindakan hanya dikirim bila kode tarif berupa kode PCare (5 karakter), obat bila kodenya minimal 8 karakter. Selain itu dilewati dan tercatat.
 
-**Mobile JKN** (BPJS memanggil SIMPUS): daftarkan alamat `https://<domain>/api/wsftkp` beserta username dan password yang diisi di Pengaturan BPJS → Mobile JKN.
+**i-Care JKN:** dokter atau perawat membuka riwayat pelayanan peserta dari halaman Pemeriksaan (tombol **Riwayat i-Care**). Riwayat tampil di situs BPJS dan tidak disimpan di SIMPUS; setiap akses tercatat di audit. Memakai Cons ID, secret key, user key, dan akun PCare.
+
+Data pasien baru dari Mobile JKN dilengkapi otomatis dari BPJS (golongan darah, telepon) dan SatuSehat (nomor IHS, telepon, alamat, wilayah) lewat antrean kerja, hanya untuk kolom yang masih kosong.
+
+**Mobile JKN** (BPJS memanggil SIMPUS): daftarkan alamat `https://<domain>/api/wsftkp` (mendukung alamat katalog BPJS `antrean`, `antrean/status`, `antrean/batal` serta versi `v1`/`v2`) beserta username dan password yang diisi di Pengaturan BPJS → Mobile JKN.
 - `GET auth` (header `x-username`, `x-password`) menghasilkan token (header `x-token`, berlaku 1 jam).
 - `POST v1|v2/ambilantrean`, `GET v1|v2/antrean/status/{poli}/{tanggal}`, `GET antrean/sisapeserta/{kartu}/{poli}/{tanggal}`, `PUT v1|v2/antrean/batal`, `POST peserta`.
 - Antrean Mobile JKN masuk sebagai kunjungan berstatus "Belum Check-in", mengikuti jadwal dan kuota HFIS, lalu dikabarkan ke Antrean FKTP.

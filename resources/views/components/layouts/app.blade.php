@@ -11,5 +11,11 @@
 </head>
 <body>
     {{ $slot }}
+    {{-- Halaman publik (anjungan, layar TV, login) tidak berfooter; beranda menaruh footernya sendiri. --}}
+    @auth
+        @unless (request()->routeIs('beranda', 'layar', 'anjungan*'))
+            <x-footer />
+        @endunless
+    @endauth
 </body>
 </html>

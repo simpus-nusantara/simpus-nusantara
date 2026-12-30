@@ -10,7 +10,7 @@
     $nomor = collect(range(1, $akhir))->filter(fn ($n) => $akhir <= 7 || $n === 1 || $n === $akhir || abs($n - $pg) <= 1)->values();
 @endphp
 <x-dynamic-component :component="in_array($slug, ['obat', 'gudang'], true) ? 'layouts.farmasi' : 'layouts.konfigurasi'" :title="'Master '.$entitas">
-    <div x-data="daftar(@js(['baris' => $baris, 'kosong' => $kosong, 'url' => $index, 'buka' => $buka, 'vals' => collect(old())->only(array_keys($kolom))->map(fn ($v) => (string) $v)->all()]))">
+    <div x-data="daftar(@js(['baris' => $baris, 'kosong' => $kosong, 'url' => $index, 'buka' => $buka, 'vals' => collect(old())->only(array_keys(array_filter($kolom, fn ($k) => ($k['type'] ?? '') !== 'password')))->map(fn ($v) => (string) $v)->all()]))">
         <form class="cp" method="GET" action="{{ $index }}">
             <span class="crumb">{{ in_array($slug, ['obat', 'gudang'], true) ? 'Farmasi & Stok' : 'Master Data' }} / <b>{{ $halaman }}</b></span>
             @foreach (['tab' => $tab, 'arsip' => $arsip ? 1 : '', 'ukuran' => $ukuran] as $n => $v)
@@ -169,8 +169,15 @@
                                             <option value="{{ $nilai }}">{{ $teks }}</option>
                                         @endforeach
                                     </select>
+                                @elseif (isset($def['lihat']) || isset($def['mata']))
+                                    <div class="relative" x-data="sandi(@js($nama), @js(isset($def['lihat']) ? route($def['lihat'], '__id__') : ''), @js(\App\Models\Integrasi::MASK))">
+                                        <input @class(['inp !pr-11', 'bad' => $errors->has($nama)]) :type="tampak ? 'text' : 'password'" name="{{ $nama }}" x-model="vals.{{ $nama }}" @focus="kosongkan()" @blur="pulihkan()" placeholder="{{ $def['ph'] ?? '' }}" aria-label="{{ $def['label'] }}" autocomplete="new-password">
+                                        <button type="button" class="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer border-0 bg-white px-2 py-1.5 text-utama" @click="lihat()" :aria-label="tampak ? 'Sembunyikan password' : 'Tampilkan password'" :title="tampak ? 'Sembunyikan' : 'Tampilkan'">
+                                            <i class="fa-solid" :class="tampak ? 'fa-eye-slash' : 'fa-eye'" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
                                 @else
-                                    <input @class(['inp', 'bad' => $errors->has($nama)]) type="{{ $type }}" name="{{ $nama }}" x-model="vals.{{ $nama }}" placeholder="{{ $def['ph'] ?? '' }}" aria-label="{{ $def['label'] }}" @if ($type === 'password') autocomplete="new-password" @endif>
+                                    <input @class(['inp', 'bad' => $errors->has($nama)]) type="{{ $type }}" name="{{ $nama }}" x-model="vals.{{ $nama }}" placeholder="{{ $def['ph'] ?? '' }}" aria-label="{{ $def['label'] }}" @if ($type === 'password') autocomplete="new-password" @elseif (isset($def['autocomplete'])) autocomplete="{{ $def['autocomplete'] }}" @endif>
                                 @endif
                             </div>
                         @endforeach

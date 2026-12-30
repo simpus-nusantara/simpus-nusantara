@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Rahasia bridging tidak boleh ikut tersimpan di sesi saat validasi gagal.
-        $exceptions->dontFlash(['rahasia']);
+        $exceptions->dontFlash(['rahasia', 'icare_password']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

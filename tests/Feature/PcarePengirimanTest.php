@@ -403,3 +403,10 @@ test('surat rujukan: hanya untuk status pulang rujuk, memuat faskes tujuan, dan 
     Pemeriksaan::query()->update(['status_pulang' => 'Rujuk Horizontal', 'rujukan_pcare' => null]);
     $this->get($url)->assertOk()->assertSee('Horizontal');
 });
+
+test('kunjungan tanpa dokter memakai dokter yang berjadwal untuk antrean BPJS', function () {
+    aktifkanBpjs();
+    $k = kunjunganBpjs(['nakes_id' => null], 'terdaftar');
+
+    expect(Payload::antrean($k->load('pasien', 'poli'), null))->toMatchArray(['kodedokter' => '12345', 'namadokter' => 'dr. Budi', 'jampraktek' => '00:00-23:59']);
+});

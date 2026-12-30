@@ -59,7 +59,7 @@ class PasienController extends Controller
             $pasien = Pasien::create([
                 ...$request->validated(),
                 'jaminan' => $request->filled('no_bpjs') ? 'BPJS' : 'Umum',
-                'no_rm' => sprintf('RM-%06d', NomorUrut::ambil('rm')),
+                'no_rm' => sprintf('%06d', NomorUrut::ambil('rm')),
             ]);
             AuditLog::catat('buat', 'Pasien', $pasien->no_rm);
 

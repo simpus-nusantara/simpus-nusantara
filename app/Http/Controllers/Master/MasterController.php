@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Master;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MasterRequest;
 use App\Models\AuditLog;
+use App\Models\Integrasi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -63,7 +64,9 @@ abstract class MasterController extends Controller
     private const MAKS_BARIS_IMPOR = 2000;
 
     /**
-     * Isian form: nama => label, rules, dan opsional type (text|number|date|chips|select), options, ph, full, def.
+     * Isian form: nama => label, rules, dan opsional type (text|number|date|chips|select|password), options, ph, full, def, autocomplete, lihat.
+     * Isian password tidak pernah dikirim balik ke peramban maupun diekspor; dikosongkan berarti tidak diubah.
+     * `lihat` = rute untuk menampilkan password tersimpan atas permintaan (tombol mata).
      *
      * @return array<string, array<string, mixed>>
      */
@@ -153,7 +156,12 @@ abstract class MasterController extends Controller
                 'arsip' => (bool) $model->getAttribute('arsip'),
                 'dipakai' => $this->dipakai($model),
                 'tautan' => $this->tautan($model),
-                'vals' => collect(array_keys($kolom))->mapWithKeys(fn (string $n) => [$n => (string) $model->getAttribute($n)])->all(),
+                'vals' => collect(array_keys($kolom))->mapWithKeys(fn (string $n) => [$n => match (true) {
+                    ($kolom[$n]['type'] ?? '') !== 'password' => (string) $model->getAttribute($n),
+                    // Password tersimpan hanya ditandai; nilai aslinya tidak ikut ke halaman.
+                    isset($kolom[$n]['lihat']) && $model->getRawOriginal($n) !== null => Integrasi::MASK,
+                    default => '',
+                }])->all(),
                 'sel' => array_map(function (array $def, string $nama) use ($model, $kolom) {
                     $nilai = isset($def['teks']) ? $def['teks']($model) : $model->getAttribute($nama);
                     $nilai = $kolom[$nama]['options'][$nilai] ?? $nilai;
@@ -203,7 +211,7 @@ abstract class MasterController extends Controller
         $q = $request->string('q')->trim()->toString();
         $arsip = $request->boolean('arsip');
         $pola = '%'.addcslashes($q, '%_\\').'%';
-        $kolom = $this->kolom();
+        $kolom = array_filter($this->kolom(), fn (array $k) => ($k['type'] ?? '') !== 'password');
         $teks = array_keys(array_filter($kolom, fn (array $k) => ($k['type'] ?? 'text') === 'text'));
         [$tabKolom, $tabPilihan] = $this->tab() ?? [null, []];
         $tab = $request->string('tab')->toString();
@@ -387,7 +395,8 @@ abstract class MasterController extends Controller
     public function store(MasterRequest $request): RedirectResponse
     {
         DB::transaction(function () use ($request) {
-            $baris = static::KELAS::create($request->validated());
+            $baris = static::KELAS::create($this->isian($request));
+            $this->sesudahSimpan($baris, $request);
             AuditLog::catat('buat', static::JUDUL, (string) $baris->getKey());
         });
 
@@ -399,7 +408,8 @@ abstract class MasterController extends Controller
         $baris = $this->cari($id);
 
         DB::transaction(function () use ($request, $baris) {
-            $baris->update($request->validated());
+            $baris->update($this->isian($request));
+            $this->sesudahSimpan($baris, $request);
             AuditLog::catat('ubah', static::JUDUL, (string) $baris->getKey());
         });
 
@@ -506,6 +516,21 @@ abstract class MasterController extends Controller
         AuditLog::catat($dipakai ? 'arsip' : 'hapus', static::JUDUL, (string) $baris->getKey());
 
         return ! $dipakai;
+    }
+
+    /** Untuk data di luar tabel master ini; berjalan dalam transaksi yang sama. */
+    protected function sesudahSimpan(Model $baris, MasterRequest $request): void {}
+
+    /**
+     * Isian simpan: password yang dikosongkan atau masih bertanda tidak menimpa yang tersimpan.
+     *
+     * @return array<string, mixed>
+     */
+    protected function isian(MasterRequest $request): array
+    {
+        $rahasia = array_keys(array_filter($this->kolom(), fn (array $k) => ($k['type'] ?? '') === 'password'));
+
+        return array_filter($request->validated(), fn (mixed $v, string $n) => ! in_array($n, $rahasia, true) || ! in_array((string) $v, ['', Integrasi::MASK], true), ARRAY_FILTER_USE_BOTH);
     }
 
     private function cari(string $id): Model

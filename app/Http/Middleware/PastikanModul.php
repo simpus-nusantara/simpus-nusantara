@@ -7,12 +7,13 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Dipakai di rute: ->middleware('modul:log') */
+/** Dipakai di rute: ->middleware('modul:log'). Beberapa modul berarti cukup boleh salah satunya. */
 class PastikanModul
 {
-    public function handle(Request $request, Closure $next, string $modul): Response
+    public function handle(Request $request, Closure $next, string ...$modul): Response
     {
-        abort_unless($request->user()?->peran->boleh(Modul::from($modul)) === true, 403);
+        $peran = $request->user()?->peran;
+        abort_unless(array_filter($modul, fn (string $m) => $peran?->boleh(Modul::from($m)) === true) !== [], 403);
 
         return $next($request);
     }

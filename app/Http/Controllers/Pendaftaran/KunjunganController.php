@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Pendaftaran;
 
+use App\Enums\Modul;
+use App\Enums\Peran;
 use App\Enums\TahapKunjungan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\KunjunganRequest;
@@ -35,13 +37,33 @@ class KunjunganController extends Controller
         'Pelayanan Medis' => ['menunggu', 'dipanggil', 'diperiksa'], 'Farmasi' => ['farmasi'], 'Kasir' => ['kasir'], 'Selesai Pelayanan' => ['selesai'],
     ];
 
+    /**
+     * Dokter cukup tahu mana yang masih harus diperiksa. Pemeriksaan baru selesai setelah status pulang diisi
+     * dan diselesaikan; draf masih "diperiksa".
+     */
+    private const TAB_DOKTER = [
+        'Belum Selesai Pelayanan' => ['terdaftar', 'asesmen', 'menunggu', 'dipanggil', 'diperiksa'],
+        'Selesai Pelayanan' => ['farmasi', 'kasir', 'selesai'],
+    ];
+
+    private const TAB_FARMASI = ['Belum Diproses' => ['farmasi'], 'Sudah Diproses' => ['kasir', 'selesai']];
+
+    private const TAB_KASIR = ['Belum Dibayar' => ['kasir'], 'Sudah Dibayar' => ['selesai']];
+
     private const URUT = ['no' => 'no_antrean', 'tanggal' => 'tanggal', 'jaminan' => 'jaminan'];
 
     /** Dipakai halaman Kunjungan Hari Ini (loket) dan Papan Kunjungan (poli). */
     public function index(Request $request): View
     {
         $antrean = $request->routeIs('modul.antrean');
-        $tabs = $antrean ? self::TAB_ANTREAN : self::TAB_KUNJUNGAN;
+        $peran = $antrean ? $request->user()?->peran : null;
+        $tabs = match (true) {
+            $peran === Peran::Dokter => self::TAB_DOKTER,
+            $peran === Peran::Apotek => self::TAB_FARMASI,
+            $peran === Peran::Kasir => self::TAB_KASIR,
+            $antrean => self::TAB_ANTREAN,
+            default => self::TAB_KUNJUNGAN,
+        };
         // Tanpa pilihan, loket membuka "Terdaftar di Poli" (pasien yang baru didaftarkan), bukan antrean online.
         $tab = min(max(0, $request->integer('tab', $antrean ? 0 : 1)), count($tabs) - 1);
         $hariIni = now($request->user()?->puskesmas->zona_waktu)->toDateString();
@@ -56,6 +78,11 @@ class KunjunganController extends Controller
         $dasar = fn () => Kunjungan::query()
             ->whereBetween('tanggal', [$dari, $sampai])
             ->where('tahap', '!=', TahapKunjungan::Batal)
+            // Permintaan lab dikerjakan petugas laboratorium, bukan antrean periksa dokter.
+            ->when(in_array($peran, [Peran::Dokter, Peran::Apotek, Peran::Kasir], true), fn ($w) => $w->whereNull('lab_permintaan'))
+            // Farmasi hanya kunjungan beresep; kasir hanya yang menunggu bayar atau sudah dibayar.
+            ->when($peran === Peran::Apotek, fn ($w) => $w->whereHas('pemeriksaan', fn ($p) => $p->whereJsonLength('resep', '>', 0)))
+            ->when($peran === Peran::Kasir, fn ($w) => $w->where(fn ($c) => $c->where('tahap', TahapKunjungan::Kasir)->orWhereHas('pembayaran')))
             ->when($request->filled('jaminan'), fn ($w) => $w->where('jaminan', $request->string('jaminan')->toString()))
             ->when($request->filled('poli'), fn ($w) => $w->where('poli_id', $request->string('poli')->toString()))
             ->when($request->filled('dokter'), fn ($w) => $w->where('nakes_id', $request->string('dokter')->toString()))
@@ -75,10 +102,10 @@ class KunjunganController extends Controller
                 'jumlah' => $dasar()->when($t, fn ($w) => $w->whereIn('tahap', $t))->count(),
             ])->values(),
             'tab' => $tab,
-            // Tab yang hanya berisi kunjungan selesai menampilkan kolom Status Pulang di ujung kanan.
-            'tampilPulang' => $termasuk === ['selesai'],
+            // Tab yang berisi kunjungan selesai menampilkan kolom Status Pulang di ujung kanan.
+            'tampilPulang' => in_array('selesai', $termasuk, true) && ! in_array($peran, [Peran::Apotek, Peran::Kasir], true),
             'daftar' => $dasar()
-                ->with('pasien', 'poli', 'nakes', 'registrasi', 'pemeriksaan:id,kunjungan_id,resep,tindakan,lab_order,obat_diserahkan_at,status_pulang', 'pembayaran:id,kunjungan_id')
+                ->with('pasien', 'poli', 'nakes', 'registrasi', 'pemeriksaan:id,kunjungan_id,resep,tindakan,lab_order,obat_diserahkan_at,status_pulang,terkunci', 'pembayaran:id,kunjungan_id')
                 ->when($termasuk, fn ($w) => $w->whereIn('tahap', $termasuk))
                 ->orderBy(self::URUT[$urut] ?? 'created_at', $arah)->orderBy('no_antrean')
                 ->paginate($ukuran)->withQueryString(),
@@ -160,19 +187,29 @@ class KunjunganController extends Controller
      * Panggil nomor antrean: waktu panggilan dicatat sehingga layar ruang tunggu menampilkan nomor ini,
      * dan peramban pemanggil membacakannya. Tahap kunjungan tidak berubah.
      */
-    public function panggil(string $id): JsonResponse
+    public function panggil(Request $request, string $id): JsonResponse
     {
         $kunjungan = Kunjungan::with('poli')->findOrFail($id);
+        $peran = $request->user()->peran;
+        // Farmasi dan kasir memanggil pasien ke loketnya sendiri; selain itu panggilan ke poli.
+        $loket = match ($kunjungan->tahap) {
+            TahapKunjungan::Farmasi => Modul::Farmasi,
+            TahapKunjungan::Kasir => Modul::Kasir,
+            default => null,
+        };
 
-        if (! in_array($kunjungan->tahap, [TahapKunjungan::Terdaftar, TahapKunjungan::Asesmen, TahapKunjungan::Menunggu, TahapKunjungan::Dipanggil, TahapKunjungan::Diperiksa], true)) {
+        if (! $loket && ! in_array($kunjungan->tahap, [TahapKunjungan::Terdaftar, TahapKunjungan::Asesmen, TahapKunjungan::Menunggu, TahapKunjungan::Dipanggil, TahapKunjungan::Diperiksa], true)) {
             return response()->json(['message' => 'Antrean ini sudah tidak aktif, tidak bisa dipanggil.'], 409);
         }
 
-        $kunjungan->update(['dipanggil_at' => now()]);
-        AuditLog::catat('panggil', 'Kunjungan', (string) $kunjungan->getKey(), detail: ['no_antrean' => $kunjungan->no_antrean]);
-        KirimPcareJob::jadwalkan($kunjungan, 'panggil');
+        abort_unless($loket ? $peran->boleh($loket) : $peran->boleh(Modul::Antrean) || $peran->boleh(Modul::Pendaftaran), 403);
 
-        return response()->json(['ok' => true, 'nomor' => $kunjungan->no_antrean, 'poli' => $kunjungan->poli->nama]);
+        $kunjungan->update([$loket ? 'dipanggil_loket_at' : 'dipanggil_at' => now()]);
+        AuditLog::catat('panggil', 'Kunjungan', (string) $kunjungan->getKey(), detail: ['no_antrean' => $kunjungan->no_antrean, 'tahap' => $kunjungan->tahap->value]);
+        // BPJS hanya dikabari soal panggilan poli.
+        $loket || KirimPcareJob::jadwalkan($kunjungan, 'panggil');
+
+        return response()->json(['ok' => true, 'nomor' => $kunjungan->no_antrean, 'poli' => $loket ? ucfirst($loket->value) : $kunjungan->poli->nama]);
     }
 
     public function tahap(Request $request, string $id): RedirectResponse

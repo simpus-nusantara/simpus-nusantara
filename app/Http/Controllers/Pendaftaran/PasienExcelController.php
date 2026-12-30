@@ -118,7 +118,7 @@ class PasienExcelController extends Controller
                     continue;
                 }
 
-                Pasien::create([...$v->validated(), 'alergi' => $isi['alergi'] ?: null, 'jaminan' => $isi['no_bpjs'] !== '' ? 'BPJS' : 'Umum', 'no_rm' => sprintf('RM-%06d', NomorUrut::ambil('rm'))]);
+                Pasien::create([...$v->validated(), 'alergi' => $isi['alergi'] ?: null, 'jaminan' => $isi['no_bpjs'] !== '' ? 'BPJS' : 'Umum', 'no_rm' => sprintf('%06d', NomorUrut::ambil('rm'))]);
                 $nikAda[$nik] = true;
                 $masuk++;
             }

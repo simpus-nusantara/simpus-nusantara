@@ -30,6 +30,7 @@ use App\Http\Controllers\Master\PuskesmasController;
 use App\Http\Controllers\Master\SatuSehatController;
 use App\Http\Controllers\Master\TarifController;
 use App\Http\Controllers\Pendaftaran\AsesmenController;
+use App\Http\Controllers\Pendaftaran\IcareController;
 use App\Http\Controllers\Pendaftaran\KunjunganController;
 use App\Http\Controllers\Pendaftaran\PasienCekController;
 use App\Http\Controllers\Pendaftaran\PasienController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\Pendaftaran\PasienExcelController;
 use App\Http\Controllers\Pendaftaran\PemeriksaanController;
 use App\Http\Controllers\Pendaftaran\RujukanPcareController;
 use App\Http\Controllers\ProfilController;
+use App\Http\Controllers\ProfilDokterController;
 use App\Http\Middleware\TautanAnjungan;
 use Illuminate\Support\Facades\Route;
 
@@ -54,6 +56,11 @@ Route::middleware('auth')->group(function () {
     Route::view('/', 'beranda')->name('beranda');
     Route::get('profil', [ProfilController::class, 'edit'])->name('profil');
     Route::put('profil', [ProfilController::class, 'update'])->middleware('throttle:10,1')->name('profil.update');
+    Route::prefix('profil-dokter')->middleware('can:profil-dokter')->controller(ProfilDokterController::class)->group(function () {
+        Route::get('/', 'edit')->name('profil-dokter');
+        Route::put('/', 'update')->name('profil-dokter.update');
+        Route::post('sandi', 'sandi')->middleware('throttle:10,1,sandi-dokter')->name('profil-dokter.sandi');
+    });
     Route::get('log', LogController::class)->middleware('modul:log')->name('log');
     Route::get('audit-trail', AuditTrailController::class)->middleware('modul:log')->name('audit');
 
@@ -123,6 +130,7 @@ Route::middleware(['auth', 'modul:konfigurasi'])->group(function () use ($master
     });
 
     Route::post('konfigurasi/nakes/satusehat', [NakesController::class, 'sinkronSatuSehat'])->name('master.nakes.satusehat');
+    Route::post('konfigurasi/nakes/{id}/sandi', [NakesController::class, 'sandi'])->name('master.nakes.sandi');
     Route::get('konfigurasi/nakes/{id}/jadwal', [JadwalController::class, 'edit'])->name('master.nakes.jadwal');
     Route::put('konfigurasi/nakes/{id}/jadwal', [JadwalController::class, 'update']);
 
@@ -186,10 +194,12 @@ Route::middleware(['auth', 'modul:farmasi'])->group(function () use ($master) {
     Route::view('farmasi/distribusi-barang', 'farmasi.belum', ['halaman' => 'Distribusi Barang'])->name('farmasi.distribusi');
 });
 
+// Farmasi dan kasir ikut melihat papan antrean; perubahan antrean dan asesmen tetap khusus modul antrean.
+Route::get('modul/antrean', [KunjunganController::class, 'index'])->middleware(['auth', 'modul:antrean,farmasi,kasir'])->name('modul.antrean');
+Route::post('antrean/{id}/panggil', [KunjunganController::class, 'panggil'])->middleware(['auth', 'modul:antrean,farmasi,kasir'])->name('antrean.panggil');
+
 Route::middleware(['auth', 'modul:antrean'])->group(function () {
-    Route::get('modul/antrean', [KunjunganController::class, 'index'])->name('modul.antrean');
     Route::post('antrean/{id}/tahap', [KunjunganController::class, 'tahap'])->name('antrean.tahap');
-    Route::post('antrean/{id}/panggil', [KunjunganController::class, 'panggil'])->name('antrean.panggil');
     Route::put('antrean/{id}', [KunjunganController::class, 'update'])->name('antrean.update');
     Route::get('antrean/{id}/asesmen', [AsesmenController::class, 'edit'])->name('asesmen.edit');
     Route::put('antrean/{id}/asesmen', [AsesmenController::class, 'update'])->name('asesmen.update');
@@ -206,6 +216,7 @@ Route::middleware(['auth', 'modul:pemeriksaan'])->group(function () {
     });
     Route::get('pemeriksaan/{id}', [PemeriksaanController::class, 'edit'])->name('pemeriksaan.edit');
     Route::get('pemeriksaan/{id}/surat-rujukan', [RujukanPcareController::class, 'surat'])->name('pemeriksaan.surat-rujukan');
+    Route::get('pemeriksaan/{id}/icare', IcareController::class)->middleware('throttle:30,1,icare')->name('pemeriksaan.icare');
     Route::put('pemeriksaan/{id}', [PemeriksaanController::class, 'update'])->name('pemeriksaan.update');
     Route::put('pemeriksaan/{id}/daftar', [PemeriksaanController::class, 'daftar'])->name('pemeriksaan.daftar');
     Route::post('pemeriksaan/{id}/rujuk-internal', [PemeriksaanController::class, 'rujukInternal'])->name('pemeriksaan.rujuk');

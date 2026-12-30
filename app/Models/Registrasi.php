@@ -29,6 +29,24 @@ class Registrasi extends Model
     use BelongsToPuskesmas, HasUuids;
 
     /**
+     * Nomor registrasi: RJ (rawat jalan), RI (rawat inap), atau IG (UGD), lalu yymmdd dan 4 angka urut.
+     * Urutan dihitung per awalan per hari. Panggil di dalam transaksi.
+     *
+     * @param  array<int, string>  $namaPoli  poli tujuan registrasi
+     */
+    public static function nomorBaru(string $tanggal, array $namaPoli): string
+    {
+        $poli = implode('|', $namaPoli);
+        $awalan = match (true) {
+            preg_match('/\b(UGD|IGD|GAWAT DARURAT)\b/i', $poli) === 1 => 'IG',
+            preg_match('/\bRAWAT INAP\b/i', $poli) === 1 => 'RI',
+            default => 'RJ',
+        };
+
+        return sprintf('%s%s%04d', $awalan, date('ymd', strtotime($tanggal)), NomorUrut::ambil("registrasi:{$awalan}:{$tanggal}"));
+    }
+
+    /**
      * Daftarkan pasien ke satu atau lebih poli: satu nomor registrasi, satu nomor antrean per poli.
      *
      * @param  array{jaminan: string, keluhan?: ?string, pj_nama?: ?string, pj_hubungan?: ?string}  $data
@@ -36,12 +54,15 @@ class Registrasi extends Model
      */
     public static function daftarkan(Pasien $pasien, string $tanggal, array $data, array $items, ?string $noBpjs = null, ?string $sumber = null): self
     {
-        return DB::transaction(function () use ($pasien, $tanggal, $data, $items, $noBpjs, $sumber): self {
+        // Dibaca sebelum transaksi: pembacaan di dalamnya harus sesudah penghitung terkunci.
+        $namaPoli = Poli::whereKey(array_column($items, 'poli_id'))->pluck('nama')->all();
+
+        return DB::transaction(function () use ($pasien, $tanggal, $data, $items, $noBpjs, $sumber, $namaPoli): self {
             // Penghitung diambil lebih dulu: barisnya terkunci, jadi pendaftaran ganda ikut antre.
             $registrasi = self::create([
                 'pasien_id' => $pasien->getKey(),
                 'tanggal' => $tanggal,
-                'no_registrasi' => sprintf('REG-%s-%03d', str_replace('-', '', $tanggal), NomorUrut::ambil("registrasi:{$tanggal}")),
+                'no_registrasi' => self::nomorBaru($tanggal, $namaPoli),
                 'jaminan' => $data['jaminan'],
                 'pj_nama' => $data['pj_nama'] ?? $pasien->nama,
                 'pj_hubungan' => $data['pj_hubungan'] ?? 'Pasien Sendiri',

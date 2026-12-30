@@ -57,7 +57,7 @@ class PasienSeeder extends Seeder
                 $bpjs = $faker->boolean(60) ? $faker->numerify('000#########') : null;
 
                 Pasien::create([
-                    'no_rm' => sprintf('RM-%06d', NomorUrut::ambil('rm')),
+                    'no_rm' => sprintf('%06d', NomorUrut::ambil('rm')),
                     'nik' => $nik,
                     'no_kk' => $kk,
                     'hubungan_keluarga' => $faker->randomElement($hubungan),

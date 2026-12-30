@@ -21,6 +21,9 @@
                 @php($k = $dipilih->kunjungan)
                 <h3 class="m-0">{{ $k->pasien->nama }} ({{ $k->pasien->no_rm }})</h3>
                 <div class="muted mb-3 text-[13px]">{{ $k->poli->nama }} · {{ $k->jaminan }} · {{ $k->tanggal->format('d-m-Y') }}</div>
+                @if ($k->tahap === \App\Enums\TahapKunjungan::Farmasi)
+                    <x-panggil-loket :kunjungan="$k" tujuan="Farmasi" class="mb-3" />
+                @endif
                 @if ($k->pasien->alergi)
                     <div class="alert r mb-3"><span><b>Peringatan Alergi:</b> {{ $k->pasien->alergi }}</span></div>
                 @endif

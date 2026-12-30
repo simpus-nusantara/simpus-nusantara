@@ -13,6 +13,11 @@ class MasterRequest extends FormRequest
         if (is_string($this->input('awalan'))) {
             $this->merge(['awalan' => mb_strtoupper($this->input('awalan'))]);
         }
+
+        // Email masuk dibandingkan dalam huruf kecil.
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => mb_strtolower($this->input('email'))]);
+        }
     }
 
     /** @return array<string, mixed> */
@@ -45,6 +50,10 @@ class MasterRequest extends FormRequest
             'min' => ':Attribute minimal :min.',
             'in' => ':Attribute tidak valid.',
             'exists' => ':Attribute tidak valid.',
+            'after_or_equal' => ':Attribute tidak boleh sebelum tanggal mulai.',
+            'required_with' => ':Attribute wajib diisi untuk membuat akun login.',
+            'email' => 'Format email tidak valid.',
+            'password.min' => 'Password minimal 6 karakter.',
             'date_format' => ':Attribute harus berupa tanggal yang valid.',
         ];
     }

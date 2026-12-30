@@ -3,9 +3,9 @@
 namespace App\Bpjs\Pcare;
 
 use App\Models\Kunjungan;
-use App\Models\Nakes;
 use App\Models\NakesJadwal;
 use App\Models\Pemeriksaan;
+use App\Models\Puskesmas;
 use Illuminate\Support\Carbon;
 
 /** Pembentuk payload PCare dan Antrean FKTP dari satu kunjungan. Tidak memanggil BPJS. */
@@ -209,16 +209,19 @@ class Payload
     /** @return array<string, mixed>|null null bila dokter atau jadwalnya belum ada di master */
     public static function antrean(Kunjungan $k, ?string $nohpCadangan): ?array
     {
-        $dokter = $k->nakes;
-        if (! $dokter instanceof Nakes || blank($dokter->getAttribute('kode_bpjs'))) {
-            return null;
-        }
+        // Loket dan anjungan boleh mendaftar tanpa memilih dokter: antrean BPJS memakai dokter yang berjadwal hari itu.
+        $jadwal = NakesJadwal::with('nakes')->where(['poli_id' => $k->poli_id, 'hari' => $k->tanggal->dayOfWeekIso])
+            ->when($k->getAttribute('nakes_id'), fn ($q, $id) => $q->where('nakes_id', $id))
+            ->orderBy('mulai')->get()
+            ->filter(fn (NakesJadwal $j) => filled($j->nakes?->kode_bpjs) && ! $j->nakes->arsip);
 
-        $jadwal = NakesJadwal::where(['nakes_id' => $dokter->getKey(), 'poli_id' => $k->poli_id, 'hari' => $k->tanggal->dayOfWeekIso])->orderBy('mulai')->get();
-        if ($jadwal->isEmpty()) {
+        // Jam praktik ditulis dalam waktu setempat puskesmas.
+        $jam = now(Puskesmas::find($k->getAttribute('puskesmas_id'))?->zona_waktu)->format('H:i');
+        $sesi = $jadwal->first(fn (NakesJadwal $j) => $j->mulai <= $jam && $jam <= $j->selesai) ?? $jadwal->first();
+        if (! $sesi instanceof NakesJadwal) {
             return null;
         }
-        $sesi = $jadwal->first(fn (NakesJadwal $j) => $j->mulai <= now()->format('H:i') && now()->format('H:i') <= $j->selesai) ?? $jadwal->first();
+        $dokter = $sesi->nakes;
 
         $nomor = (string) ($k->no_antrean_bpjs ?: $k->no_antrean);
 

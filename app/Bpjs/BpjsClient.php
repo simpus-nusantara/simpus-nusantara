@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Web service BPJS untuk FKTP (PCare dan Antrean Online) dengan kredensial puskesmas yang sedang masuk.
+ * Web service BPJS untuk FKTP (PCare, Antrean Online, dan i-Care) dengan kredensial puskesmas yang sedang masuk.
  *
  * Signature, header, otorisasi, dan dekripsi memakai paket indravscode/bridging-bpjs. Pengirimannya
  * sengaja lewat HTTP Laravel: klien bawaan paket mematikan verifikasi sertifikat TLS.
@@ -24,11 +24,14 @@ class BpjsClient
     private const SERVICE = [
         'pcare' => ['Development' => 'pcare-rest-dev', 'Production' => 'pcare-rest'],
         'antrol' => ['Development' => 'antreanfktp_dev', 'Production' => 'antreanfktp'],
+        'icare' => ['Development' => 'ihs_dev', 'Production' => 'wsihs'],
     ];
 
     private const WAJIB = [
         'pcare' => ['const_id', 'secret_key', 'user_key_pcare', 'username_pcare', 'password_pcare'],
         'antrol' => ['const_id', 'secret_key', 'user_key_antrol'],
+        // i-Care FKTP memakai user key dan akun PCare.
+        'icare' => ['const_id', 'secret_key', 'user_key_pcare', 'username_pcare', 'password_pcare'],
     ];
 
     /** @param array<string, string> $rahasia */
@@ -130,10 +133,13 @@ class BpjsClient
         $url = $this->url($bpjs, $path);
         $badan = $payload === null ? null : json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-        $kirim = function () use ($bpjs, $url, $metode, $badan): Response {
+        // PCare dan Antrean meminta text/plain; i-Care meminta application/json.
+        $jenisBadan = $layanan === 'icare' ? 'application/json' : 'text/plain';
+
+        $kirim = function () use ($bpjs, $url, $metode, $badan, $jenisBadan): Response {
             $request = $this->siapkan(Http::createPendingRequest(), $bpjs)->connectTimeout(8);
 
-            return ($badan === null ? $request : $request->withBody($badan, 'text/plain'))->send(strtoupper($metode), $url);
+            return ($badan === null ? $request : $request->withBody($badan, $jenisBadan))->send(strtoupper($metode), $url);
         };
 
         try {
@@ -153,6 +159,35 @@ class BpjsClient
         $hasil['pesan'] = self::rinciPesan($hasil['pesan'], $hasil['isi'], $hasil['ok']);
 
         return [...$hasil, 'sementara' => ! $hasil['ok'] && ($hasil['kode'] >= 500 || ! is_array($respons->json()))];
+    }
+
+    /** i-Care dibuka dengan akun dokter sendiri, bukan akun PCare faskes. */
+    public function denganAkun(string $username, string $password): self
+    {
+        $salinan = clone $this;
+        $salinan->rahasia = [...$this->rahasia, 'username_pcare' => $username, 'password_pcare' => $password];
+
+        return $salinan;
+    }
+
+    /**
+     * Tautan sekali pakai ke riwayat pelayanan peserta di i-Care JKN.
+     * Hanya alamat HTTPS milik BPJS yang diterima, karena peramban akan diarahkan ke sana.
+     */
+    public function riwayatIcare(string $noKartu): string
+    {
+        $hasil = $this->kirim('icare', 'POST', 'api/pcare/validate', ['param' => $noKartu]);
+
+        if (! $hasil['ok']) {
+            throw new BpjsException("i-Care ({$hasil['kode']}): ".($hasil['pesan'] ?: 'permintaan ditolak BPJS.'));
+        }
+
+        $url = is_array($hasil['isi']) ? (string) ($hasil['isi']['url'] ?? '') : '';
+        if (parse_url($url, PHP_URL_SCHEME) !== 'https' || ! str_ends_with((string) parse_url($url, PHP_URL_HOST), '.bpjs-kesehatan.go.id')) {
+            throw new BpjsException('i-Care tidak mengembalikan tautan riwayat yang sah.');
+        }
+
+        return $url;
     }
 
     /** Gabungkan pesan meta dengan rincian "kolom: pesan" yang dikembalikan PCare saat validasi gagal (412). */
@@ -177,15 +212,16 @@ class BpjsClient
         }
 
         $r = $this->rahasia;
+        $akunPcare = $layanan !== 'antrol';
 
         return new PcareService([
             'cons_id' => $r['const_id'],
             'secret_key' => $r['secret_key'],
-            'user_key' => $r["user_key_{$layanan}"],
+            'user_key' => $r[$akunPcare ? 'user_key_pcare' : 'user_key_antrol'],
             'base_url' => self::BASE_URL[$this->environment],
             'service_name' => self::SERVICE[$layanan][$this->environment],
             // Antrean FKTP tidak memakai X-Authorization.
-            ...($layanan === 'pcare' ? ['username' => $r['username_pcare'], 'password' => $r['password_pcare'], 'app_code' => '095'] : []),
+            ...($akunPcare ? ['username' => $r['username_pcare'], 'password' => $r['password_pcare'], 'app_code' => '095'] : []),
         ]);
     }
 

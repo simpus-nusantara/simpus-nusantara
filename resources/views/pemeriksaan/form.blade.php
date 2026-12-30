@@ -1,12 +1,4 @@
 <x-layouts.pemeriksaan title="Pemeriksaan — {{ $pasien->nama }}">
-    <div class="cp">
-        <span class="crumb">Klinis / <b>Pemeriksaan (SOAP)</b></span>
-        <select class="inp !max-w-[340px]" aria-label="Pilih pasien antrean hari ini" onchange="location.href = this.value">
-            @foreach ($antrean as $a)
-                <option value="{{ route('pemeriksaan.edit', $a->id) }}" @selected($a->id === $kunjungan->id)>{{ $a->no_antrean }} · {{ $a->pasien->nama }} ({{ $a->poli->nama }}) [{{ $a->tahap->label() }}]</option>
-            @endforeach
-        </select>
-    </div>
     <x-pesan />
     <form method="POST" action="{{ route('pemeriksaan.update', $kunjungan->id) }}" class="m-6 flex flex-col gap-4"
           x-data="pemeriksaan(@js(['awal' => $awal, 'tindakan' => $tindakan, 'obat' => $obat, 'labMaster' => $labMaster, 'dokterOrder' => $dokterOrder, 'urlIcd' => route('pemeriksaan.icd'), 'aturan' => $aturanPakai, 'urlDaftar' => route('pemeriksaan.daftar', $kunjungan->id), 'terkunci' => $terkunci]))">
@@ -43,7 +35,11 @@
             ];
         @endphp
         <section class="overflow-hidden rounded-lg border border-[#518BB8] bg-white">
-            <h2 class="m-0 flex items-center gap-2 bg-[#518BB8] px-5 py-3 text-[18px] font-semibold text-white"><i class="fa-solid fa-user" aria-hidden="true"></i> Profil Pasien</h2>
+            <h2 class="m-0 flex items-center gap-2 bg-[#518BB8] px-5 py-3 text-[18px] font-semibold text-white"><i class="fa-solid fa-user" aria-hidden="true"></i> Profil Pasien
+                @if (preg_match('/^\d{13}$/', (string) $pasien->no_bpjs))
+                    <a href="{{ route('pemeriksaan.icare', $kunjungan->id) }}" target="_blank" rel="noopener" class="btn sm ml-auto"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Riwayat i-Care</a>
+                @endif
+            </h2>
             <div class="grid gap-6 p-5 lg:grid-cols-[150px_minmax(0,1.2fr)_minmax(0,1fr)]">
                 <div class="mx-auto flex size-[140px] items-center justify-center rounded-xl border border-[#D9DFE5] bg-[#F4F7FA] text-[#8AA6BF]">
                     <i class="fa-solid {{ $pasien->jk === 'P' ? 'fa-person-dress' : 'fa-person' }} text-[84px]" aria-hidden="true"></i>

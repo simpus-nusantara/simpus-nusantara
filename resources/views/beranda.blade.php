@@ -13,10 +13,21 @@
                         <span class="text-center font-medium">{{ $modul->label() }}</span>
                     </a>
                 @endforeach
+                @can('profil-dokter')
+                    @foreach ([
+                        ['profil-dokter', 'Profil Dokter', 'fa-user-doctor', 'from-[#0F766E] to-[#14B8A6]'],
+                        ['profil', 'Akun', 'fa-user-lock', 'from-[#7C3A2D] to-[#B45F4D]'],
+                    ] as [$rute, $label, $ikon, $warna])
+                        <a href="{{ route($rute) }}" class="flex flex-col items-center gap-2.5 px-1 py-3 text-[#1F2933] hover:text-utama" x-show="@js(Str::lower($label)).includes(cari.trim().toLowerCase())">
+                            <span class="flex size-20 items-center justify-center rounded-2xl bg-linear-145 text-[34px] text-white shadow-lg {{ $warna }}"><i class="fa-solid {{ $ikon }}" aria-hidden="true"></i></span>
+                            <span class="text-center font-medium">{{ $label }}</span>
+                        </a>
+                    @endforeach
+                @endcan
             </div>
         </main>
-        <footer class="px-6 py-5 text-center text-[13px] text-[#5B6670]">
-                {{ now(auth()->user()->puskesmas->zona_waktu)->translatedFormat('l, j F Y') }} · aplikasi yang tampil mengikuti peran pengguna
-            </footer>
+        <x-footer>
+            <div class="mt-1">{{ now(auth()->user()->puskesmas->zona_waktu)->translatedFormat('l, j F Y') }} · aplikasi yang tampil mengikuti peran pengguna</div>
+        </x-footer>
     </div>
 </x-layouts.app>

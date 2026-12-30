@@ -17,6 +17,9 @@
         <span class="av" aria-label="Menu pengguna">{{ $user->inisial() }}</span>
         <div class="umm">
             <div class="who"><b>{{ $user->nama }}</b><span>{{ $user->peran->label() }} · {{ $user->puskesmas->nama }}</span></div>
+            @can('profil-dokter')
+                <a href="{{ route('profil-dokter') }}"><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> Profil Dokter</a>
+            @endcan
             <a href="{{ route('profil') }}"><i class="fa-solid fa-user-pen" aria-hidden="true"></i> Profil Saya</a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf

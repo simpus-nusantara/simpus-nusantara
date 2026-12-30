@@ -3,6 +3,7 @@
 use App\Enums\Peran;
 use App\Models\AuditLog;
 use App\Models\Gudang;
+use App\Models\Integrasi;
 use App\Models\Nakes;
 use App\Models\Poli;
 use App\Models\Tarif;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
@@ -251,4 +253,62 @@ test('Export Excel tersedia di Master Nakes dan Master Tindakan, tidak di Master
     expect(strlen($isi))->toBeGreaterThan(500)->and(substr($isi, 0, 2))->toBe('PK');
 
     $this->get('/konfigurasi/poli/ekspor')->assertNotFound();
+});
+
+test('akun i-Care nakes tersimpan terenkripsi, tidak pernah dikirim balik, dan kosong berarti tidak diubah', function () {
+    $data = ['nama' => 'dr. Icare', 'profesi' => 'Dokter Umum', 'icare_username' => 'dokter-icare', 'icare_password' => 'Rahasia#123'];
+    $this->post('/konfigurasi/nakes', $data)->assertSessionHasNoErrors();
+    $nakes = Nakes::where('nama', 'dr. Icare')->firstOrFail();
+
+    expect($nakes->icare_password)->toBe('Rahasia#123')
+        ->and(DB::table('nakes')->where('id', $nakes->id)->value('icare_password'))->not->toContain('Rahasia');
+    $this->get('/konfigurasi/nakes')->assertOk()->assertSee('Password i-Care')->assertDontSee('Poli Tugas')->assertDontSee('Rahasia#123');
+
+    $this->put("/konfigurasi/nakes/{$nakes->id}", [...$data, 'icare_password' => ''])->assertSessionHasNoErrors();
+    expect($nakes->fresh()->icare_password)->toBe('Rahasia#123');
+
+    $this->put("/konfigurasi/nakes/{$nakes->id}", [...$data, 'icare_password' => Integrasi::MASK])->assertSessionHasNoErrors();
+    expect($nakes->fresh()->icare_password)->toBe('Rahasia#123');
+
+    $this->postJson("/konfigurasi/nakes/{$nakes->id}/sandi")->assertOk()->assertExactJson(['nilai' => 'Rahasia#123']);
+    expect(AuditLog::where('aksi', 'lihat')->where('entitas', 'Tenaga Kesehatan')->count())->toBe(1);
+    $lain = User::factory()->create(['peran' => auth()->user()->peran]);
+    $saya = auth()->user();
+    $this->actingAs($lain)->postJson("/konfigurasi/nakes/{$nakes->id}/sandi")->assertNotFound();
+    $this->actingAs($saya);
+    Context::add('puskesmas_id', $saya->puskesmas_id);
+
+    $this->put("/konfigurasi/nakes/{$nakes->id}", [...$data, 'icare_username' => ''])->assertSessionHasNoErrors();
+    expect($nakes->fresh()->icare_password)->toBeNull();
+});
+
+test('tanggal SIP opsional dan tanggal berakhir tidak boleh sebelum mulai', function () {
+    $data = ['nama' => 'dr. SIP', 'profesi' => 'Dokter Umum'];
+
+    $this->post('/konfigurasi/nakes', [...$data, 'sip_mulai' => '2027-01-01', 'sip_akhir' => '2026-01-01'])->assertSessionHasErrors('sip_akhir');
+    $this->post('/konfigurasi/nakes', [...$data, 'sip_akhir' => '2031-01-01'])->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('nakes', ['nama' => 'dr. SIP', 'sip_mulai' => null, 'sip_akhir' => '2031-01-01']);
+});
+
+test('email dan password di data nakes membuat akun login yang mengikuti status nakes', function () {
+    $data = ['nama' => 'Bd. Login', 'profesi' => 'Bidan', 'email' => 'Bidan.Login@simpus.test', 'password' => 'sandi-awal'];
+
+    $this->post('/konfigurasi/nakes', [...$data, 'password' => ''])->assertSessionHasErrors('password');
+    $this->post('/konfigurasi/nakes', [...$data, 'email' => auth()->user()->email])->assertSessionHasErrors('email');
+    $this->post('/konfigurasi/nakes', $data)->assertSessionHasNoErrors();
+
+    $nakes = Nakes::where('nama', 'Bd. Login')->firstOrFail();
+    $akun = $nakes->user;
+    expect($akun->email)->toBe('bidan.login@simpus.test')
+        ->and($akun->peran)->toBe(Peran::Perawat)
+        ->and($akun->puskesmas_id)->toBe(auth()->user()->puskesmas_id)
+        ->and(Hash::check('sandi-awal', $akun->password))->toBeTrue();
+    $this->get('/konfigurasi/nakes')->assertOk()->assertSee('bidan.login@simpus.test', false)->assertDontSee('sandi-awal');
+    $this->get('/konfigurasi/nakes/ekspor')->assertOk()->streamedContent();
+
+    $this->put("/konfigurasi/nakes/{$nakes->id}", [...$data, 'password' => ''])->assertSessionHasNoErrors();
+    expect(Hash::check('sandi-awal', $akun->fresh()->password))->toBeTrue();
+
+    $this->post("/konfigurasi/nakes/{$nakes->id}/arsip");
+    expect($akun->fresh()->aktif)->toBeFalse();
 });

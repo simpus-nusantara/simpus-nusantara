@@ -2,16 +2,22 @@
 
 namespace App\Http\Controllers\Master;
 
+use App\Enums\Peran;
+use App\Http\Requests\MasterRequest;
 use App\Http\Requests\PasienRequest;
 use App\Models\AuditLog;
 use App\Models\Integrasi;
 use App\Models\Kunjungan;
 use App\Models\Nakes;
-use App\Models\Poli;
+use App\Models\User;
 use App\SatuSehat\Praktisi as Practitioner;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class NakesController extends MasterController
 {
@@ -41,6 +47,10 @@ class NakesController extends MasterController
 
     public function kolom(): array
     {
+        $id = request()->route('id');
+        $akun = $id ? Nakes::find($id)?->user : null;
+        $lama = $akun ? null : $this->akunBisaDitautkan(request()->input('email'));
+
         return [
             'nama' => ['label' => 'Nama Lengkap & Gelar', 'full' => true, 'ph' => 'mis. dr. Rina Kusuma', 'rules' => ['required', 'string', 'max:120']],
             'nik' => ['label' => 'NIK', 'ph' => '16 digit angka', 'rules' => ['nullable', 'digits:16']],
@@ -48,8 +58,15 @@ class NakesController extends MasterController
             'profesi' => $this->pilihan('Profesi', self::PROFESI),
             'str' => ['label' => 'No. STR', 'ph' => 'opsional', 'rules' => ['nullable', 'string', 'max:40']],
             'str_exp' => ['label' => 'Masa Berlaku STR', 'type' => 'date', 'rules' => ['nullable', 'date_format:Y-m-d']],
-            'sip' => ['label' => 'No. SIP', 'ph' => 'opsional', 'rules' => ['nullable', 'string', 'max:40']],
-            'poli_id' => $this->relasi('Poli Tugas', Poli::class, 'poli_id'),
+            'sip' => ['label' => 'No. SIP', 'full' => true, 'ph' => 'opsional', 'rules' => ['nullable', 'string', 'max:40']],
+            'sip_mulai' => ['label' => 'Tanggal Mulai SIP', 'type' => 'date', 'rules' => ['nullable', 'date_format:Y-m-d']],
+            'sip_akhir' => ['label' => 'Tanggal Berakhir SIP', 'type' => 'date', 'rules' => ['nullable', 'date_format:Y-m-d', ...(request()->filled('sip_mulai') ? ['after_or_equal:sip_mulai'] : [])]],
+            'icare_username' => ['label' => 'Username i-Care', 'ph' => 'opsional', 'autocomplete' => 'off', 'rules' => ['nullable', 'string', 'max:100']],
+            'icare_password' => ['label' => 'Password i-Care', 'type' => 'password', 'lihat' => 'master.nakes.sandi', 'ph' => 'opsional', 'rules' => ['nullable', 'string', 'max:100']],
+            'email' => ['label' => 'Email (untuk login)', 'type' => 'email', 'ph' => 'nama@puskesmas.go.id', 'autocomplete' => 'off',
+                'rules' => [$akun ? 'required' : 'nullable', 'required_with:password', 'email', 'max:255', Rule::unique('users', 'email')->ignore(($akun ?? $lama)?->getKey())]],
+            'password' => ['label' => 'Password Login', 'type' => 'password', 'mata' => true, 'ph' => 'min. 6 karakter',
+                'rules' => ['nullable', ...($akun || $lama ? [] : ['required_with:email']), 'string', 'min:6', 'max:128']],
         ];
     }
 
@@ -63,6 +80,16 @@ class NakesController extends MasterController
             'ihs' => ['label' => 'IHS SatuSehat', 'urut' => 'ihs'],
             '_status' => $this->statusKolom(),
         ];
+    }
+
+    /** Password i-Care tersimpan, diambil hanya saat tombol mata diklik dan selalu tercatat. */
+    public function sandi(string $id): JsonResponse
+    {
+        $nilai = Nakes::findOrFail($id)->icare_password;
+        abort_if($nilai === null, 404);
+        AuditLog::catat('lihat', static::JUDUL, $id, detail: ['rahasia' => 'icare_password']);
+
+        return response()->json(['nilai' => $nilai])->header('Cache-Control', 'no-store');
     }
 
     /** Ambil nomor IHS (ID Practitioner) semua nakes aktif ber-NIK dari SatuSehat. */
@@ -110,6 +137,81 @@ class NakesController extends MasterController
     protected function tautan(Model $baris): array
     {
         return ['Jadwal', route('master.nakes.jadwal', $baris->getKey())];
+    }
+
+    /** Tanpa username, password i-Care lama tidak ada gunanya disimpan. */
+    protected function isian(MasterRequest $request): array
+    {
+        $isian = Arr::except(parent::isian($request), ['email', 'password']);
+
+        return array_key_exists('icare_username', $isian) && $isian['icare_username'] === null
+            ? [...$isian, 'icare_password' => null]
+            : $isian;
+    }
+
+    /** Buat atau perbarui akun login milik nakes ini. Peran hanya ditentukan saat akun dibuat. */
+    protected function sesudahSimpan(Model $baris, MasterRequest $request): void
+    {
+        /** @var Nakes $baris */
+        $email = $request->validated('email');
+        $password = $request->validated('password');
+
+        if ($email === null) {
+            return;
+        }
+
+        if ($akun = $baris->user) {
+            $akun->update(['nama' => $baris->nama, 'email' => $email, ...($password ? ['password' => $password] : [])]);
+            $akun->wasChanged(['email', 'password']) && AuditLog::catat('ubah', 'Pengguna', $akun->username);
+
+            return;
+        }
+
+        if ($akun = $this->akunBisaDitautkan($email)) {
+            $password && $akun->update(['password' => $password]);
+            $baris->user()->associate($akun)->save();
+            AuditLog::catat('ubah', 'Pengguna', $akun->username, detail: ['aksi' => 'ditautkan ke tenaga kesehatan']);
+
+            return;
+        }
+
+        $akun = User::create([
+            'puskesmas_id' => $request->user()?->puskesmas_id,
+            'username' => $this->usernameBaru($email),
+            'nama' => $baris->nama,
+            'email' => $email,
+            'password' => $password,
+            'peran' => match ($baris->getAttribute('profesi')) {
+                'Bidan', 'Perawat' => Peran::Perawat,
+                'Apoteker' => Peran::Apotek,
+                'Analis Lab' => Peran::Lab,
+                default => Peran::Dokter,
+            },
+            'aktif' => ! $baris->arsip,
+        ]);
+        $baris->user()->associate($akun)->save();
+        AuditLog::catat('buat', 'Pengguna', $akun->username);
+    }
+
+    /** Akun puskesmas ini yang belum tertaut ke nakes mana pun. Akun Admin tidak bisa diambil alih dari sini. */
+    private function akunBisaDitautkan(mixed $email): ?User
+    {
+        return is_string($email) && $email !== ''
+            ? User::where('email', $email)->where('puskesmas_id', auth()->user()?->puskesmas_id)->where('peran', '!=', Peran::Admin)
+                ->whereNotIn('id', Nakes::whereNotNull('user_id')->select('user_id'))->first()
+            : null;
+    }
+
+    private function usernameBaru(string $email): string
+    {
+        $dasar = Str::of($email)->before('@')->lower()->replaceMatches('/[^a-z0-9._-]/', '')->substr(0, 28)->toString();
+        $dasar = strlen($dasar) < 3 ? 'nakes'.$dasar : $dasar;
+
+        for ($i = 2, $username = $dasar; User::where('username', $username)->exists(); $i++) {
+            $username = $dasar.$i;
+        }
+
+        return $username;
     }
 
     protected function dipakai(Model $baris): bool

@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
  * @property Poli $poli
  */
 #[Table('kunjungan')]
-#[Fillable(['registrasi_id', 'pasien_id', 'poli_id', 'nakes_id', 'tanggal', 'no_antrean', 'jaminan', 'keluhan', 'tahap', 'pj_nama', 'pj_hubungan', 'dipanggil_at', 'rujukan_dari_id', 'rujukan_catatan', 'lab_permintaan', 'kd_tkp', 'jenis_daftar', 'kd_provider', 'nm_provider', 'no_antrean_bpjs', 'no_urut_bpjs', 'no_kunjungan_bpjs'])]
+#[Fillable(['registrasi_id', 'pasien_id', 'poli_id', 'nakes_id', 'tanggal', 'no_antrean', 'jaminan', 'keluhan', 'tahap', 'pj_nama', 'pj_hubungan', 'dipanggil_at', 'dipanggil_loket_at', 'rujukan_dari_id', 'rujukan_catatan', 'lab_permintaan', 'kd_tkp', 'jenis_daftar', 'kd_provider', 'nm_provider', 'no_antrean_bpjs', 'no_urut_bpjs', 'no_kunjungan_bpjs'])]
 class Kunjungan extends Model
 {
     use BelongsToPuskesmas, HasUuids;
@@ -31,7 +31,7 @@ class Kunjungan extends Model
     {
         // Berlaku untuk semua jalur panggilan (tombol panggil maupun perpindahan tahap).
         static::saved(function (Kunjungan $kunjungan) {
-            if ($kunjungan->wasChanged('dipanggil_at')) {
+            if ($kunjungan->wasChanged(['dipanggil_at', 'dipanggil_loket_at'])) {
                 DB::afterCommit(fn () => PanggilanAntrean::siarkan($kunjungan));
             }
         });
@@ -99,6 +99,6 @@ class Kunjungan extends Model
 
     protected function casts(): array
     {
-        return ['tanggal' => 'date:Y-m-d', 'tahap' => TahapKunjungan::class, 'dipanggil_at' => 'datetime'];
+        return ['tanggal' => 'date:Y-m-d', 'tahap' => TahapKunjungan::class, 'dipanggil_at' => 'datetime', 'dipanggil_loket_at' => 'datetime'];
     }
 }

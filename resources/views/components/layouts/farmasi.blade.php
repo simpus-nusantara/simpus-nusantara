@@ -1,6 +1,7 @@
 @props(['title', 'halaman' => null])
 <x-layouts.app :title="$title">
     <x-nav judul="Farmasi & Stok">
+        <a class="m" href="{{ route('modul.antrean') }}"><i class="fa-solid fa-list-ol" aria-hidden="true"></i>Papan Antrean</a>
         @foreach ([
             ['farmasi.resep', 'Resep Masuk', 'fa-file-prescription', 'farmasi.resep'],
             ['master.obat.*', 'Data Obat', 'fa-pills', 'master.obat.index'],

@@ -90,14 +90,20 @@ class LayarController extends Controller
     public function data(string $token): JsonResponse
     {
         $puskesmas = $this->puskesmas($token);
-        $hari = Kunjungan::where('tanggal', now($puskesmas->zona_waktu)->toDateString())
-            ->orderByDesc('dipanggil_at')->get(['id', 'pasien_id', 'poli_id', 'no_antrean', 'tahap', 'dipanggil_at']);
+        $kolom = ['id', 'pasien_id', 'poli_id', 'no_antrean', 'tahap', 'dipanggil_at', 'dipanggil_loket_at'];
+        $hari = Kunjungan::where('tanggal', now($puskesmas->zona_waktu)->toDateString())->orderByDesc('dipanggil_at')->get($kolom);
         $poli = Poli::where('arsip', false)->where('jenis', 'Pelayanan')->orderBy('nama')->get(['id', 'nama', 'jenis_poli']);
+        // Farmasi dan kasir punya waktu panggil sendiri.
+        $loket = [TahapKunjungan::Farmasi, TahapKunjungan::Kasir];
+        $waktu = fn (Kunjungan $k) => in_array($k->tahap, $loket, true) ? $k->dipanggil_loket_at : $k->dipanggil_at;
         // Panggilan 90 detik terakhir, apa pun tanggal kunjungannya: petugas juga bisa memanggil dari daftar tanggal lain.
         // Sesudahnya yang tetap tampil hanya yang berstatus dipanggil hari ini.
-        $baru = Kunjungan::where('dipanggil_at', '>', now()->subSeconds(90))
-            ->whereIn('tahap', [TahapKunjungan::Terdaftar, TahapKunjungan::Asesmen, TahapKunjungan::Menunggu, TahapKunjungan::Dipanggil, TahapKunjungan::Diperiksa])
-            ->orderByDesc('dipanggil_at')->get(['id', 'pasien_id', 'poli_id', 'no_antrean', 'tahap', 'dipanggil_at']);
+        $batas = now()->subSeconds(90);
+        $baru = Kunjungan::where(fn ($w) => $w
+            ->where(fn ($a) => $a->where('dipanggil_at', '>', $batas)
+                ->whereIn('tahap', [TahapKunjungan::Terdaftar, TahapKunjungan::Asesmen, TahapKunjungan::Menunggu, TahapKunjungan::Dipanggil, TahapKunjungan::Diperiksa]))
+            ->orWhere(fn ($b) => $b->where('dipanggil_loket_at', '>', $batas)->whereIn('tahap', $loket)))
+            ->get($kolom)->sortByDesc($waktu)->values();
         $terakhir = $baru->first() ?? $hari->firstWhere('tahap', TahapKunjungan::Dipanggil);
         // Nama pasien hanya diambil untuk antrean yang sedang dipanggil.
         (new Collection([...$baru, ...($terakhir ? [$terakhir] : [])]))->load('pasien:id,nama');
@@ -105,9 +111,9 @@ class LayarController extends Controller
         $panggilan = fn (Kunjungan $k): array => [
             'nomor' => $k->no_antrean,
             'nama' => $k->pasien->nama,
-            'poli' => $poli->firstWhere('id', $k->getAttribute('poli_id'))?->getAttribute('nama'),
+            'poli' => in_array($k->tahap, $loket, true) ? ucfirst($k->tahap->value) : $poli->firstWhere('id', $k->getAttribute('poli_id'))?->getAttribute('nama'),
             // Berganti tiap kali nomor dipanggil (juga panggilan ulang), dipakai layar untuk membacakan.
-            'waktu' => $k->dipanggil_at?->timestamp,
+            'waktu' => $waktu($k)?->timestamp,
         ];
 
         return response()->json([

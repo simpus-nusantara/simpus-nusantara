@@ -53,11 +53,11 @@ function daftarkan(Pasien $pasien, array $isi = [])
 }
 
 test('No. RM berurutan dan NIK unik kecuali tanpa identitas', function () {
-    expect(pasienBaru(['nik' => '3201010101010001'])->no_rm)->toBe('RM-000001');
+    expect(pasienBaru(['nik' => '3201010101010001'])->no_rm)->toBe('000001');
     $this->post('/pendaftaran/pasien', dataPasien(['nik' => '3201010101010001']))->assertSessionHasErrors('nik');
 
     pasienBaru(['nama' => 'Tanpa A', 'nik' => '0000000000000000']);
-    expect(pasienBaru(['nama' => 'Tanpa B', 'nik' => '0000000000000000'])->no_rm)->toBe('RM-000003');
+    expect(pasienBaru(['nama' => 'Tanpa B', 'nik' => '0000000000000000'])->no_rm)->toBe('000003');
 });
 
 test('pencarian, detail, dan ubah pasien', function () {
@@ -86,7 +86,7 @@ test('nomor antrean berurutan dan tidak bisa daftar ganda di poli yang sama', fu
 
     expect(Kunjungan::orderBy('no_antrean')->pluck('no_antrean')->all())->toBe(['A-001', 'A-002']);
     $this->get('/modul/pendaftaran')->assertSee('A-002');
-    $this->get('/pendaftaran/tiket/'.Kunjungan::where('no_antrean', 'A-002')->value('registrasi_id'))->assertOk()->assertSee('1 antrean di depan')->assertSee('REG-');
+    $this->get('/pendaftaran/tiket/'.Kunjungan::where('no_antrean', 'A-002')->value('registrasi_id'))->assertOk()->assertSee('1 antrean di depan')->assertSee('RJ');
 });
 
 test('alur antrean mengikuti urutan asesmen lalu dokter', function () {
@@ -132,7 +132,7 @@ test('puskesmas lain tidak bisa membuka pasien atau mengubah antrean', function 
     $this->get('/pendaftaran/pasien')->assertDontSee('Siti Aminah');
     $this->post("/antrean/{$k->id}/tahap", ['tahap' => 'asesmen'])->assertNotFound();
     $this->post('/pendaftaran/pasien', dataPasien(['nama' => 'Lain']))->assertSessionHasNoErrors();
-    $this->assertDatabaseHas('pasien', ['nama' => 'Lain', 'no_rm' => 'RM-000001']);
+    $this->assertDatabaseHas('pasien', ['nama' => 'Lain', 'no_rm' => '000001']);
 });
 
 test('layar antrean publik menampilkan panggilan milik puskesmasnya', function () {
@@ -150,7 +150,7 @@ test('layar antrean publik menampilkan panggilan milik puskesmasnya', function (
         ->assertJsonPath('dipanggil.nomor', 'A-001')
         ->assertJsonPath('poli.0.sedang', 'A-001')
         ->assertJsonPath('dipanggil.nama', Kunjungan::withoutGlobalScopes()->firstOrFail()->pasien()->withoutGlobalScopes()->value('nama'))
-        ->assertDontSee('RM-');
+        ->assertDontSee('000001');
     $this->getJson('/layar/salah/data')->assertNotFound();
 });
 
@@ -183,7 +183,7 @@ test('panggil asesmen mengarah ke form tanda vital, dan menyimpannya memajukan a
 
     $this->put("/antrean/{$k->id}/asesmen", $ttv)->assertRedirect('/modul/antrean?tab=3');
     expect($k->fresh())->tahap->toBe(TahapKunjungan::Menunggu)->keluhan->toBe('demam');
-    $this->get('/modul/pendaftaran?tab=3')->assertSee('Isi Pemeriksaan');
+    $this->get('/modul/pendaftaran?tab=3')->assertSee('Input Pemeriksaan');
     $this->assertDatabaseHas('asesmen', ['registrasi_id' => $k->registrasi_id, 'pasien_id' => $k->pasien_id, 'suhu' => 36.5, 'kesadaran' => 'Compos mentis', 'tinggi_badan' => 155, 'berat_badan' => 60,
         'sistole' => 120, 'diastole' => 80, 'respiratory_rate' => 22, 'heart_rate' => 78]);
     $this->put("/antrean/{$k->id}/asesmen", $ttv)->assertSessionHas('galat');
@@ -246,7 +246,7 @@ test('impor Excel menambah pasien valid dan melaporkan baris yang ditolak', func
         ->assertSessionHas('galat_impor', fn (array $g) => count($g) === 3 && str_starts_with($g[0], 'Baris 3'));
     expect(Pasien::where('nama', 'Ani')->exists())->toBeTrue()->and(Pasien::count())->toBe(3);
     // No. RM berlanjut dari nomor terakhir.
-    expect(Pasien::where('nama', 'Budi')->value('no_rm'))->toBe('RM-000003');
+    expect(Pasien::where('nama', 'Budi')->value('no_rm'))->toBe('000003');
 });
 
 test('impor menolak berkas dengan judul kolom yang salah', function () {
@@ -492,7 +492,7 @@ test('satu registrasi bisa ke beberapa poli: TTV dan keluhan diisi sekali, antre
     ]])->assertSessionHasNoErrors();
 
     $r = Registrasi::firstOrFail();
-    expect(Registrasi::count())->toBe(1)->and($r->no_registrasi)->toStartWith('REG-')->and($r->antrean)->toHaveCount(2)
+    expect(Registrasi::count())->toBe(1)->and($r->no_registrasi)->toStartWith('RJ')->and($r->antrean)->toHaveCount(2)
         ->and($r->antrean->pluck('no_antrean')->all())->toBe(['A-001', 'G-001'])
         ->and($r->antrean->pluck('keluhan')->unique()->values()->all())->toBe(['demam dan sakit gigi']);
 

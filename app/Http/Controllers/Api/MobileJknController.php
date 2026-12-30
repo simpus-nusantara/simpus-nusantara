@@ -7,6 +7,7 @@ use App\Bpjs\BpjsException;
 use App\Enums\TahapKunjungan;
 use App\Http\Controllers\Controller;
 use App\Jobs\KirimPcareJob;
+use App\Jobs\LengkapiPasienJob;
 use App\Models\AuditLog;
 use App\Models\Integrasi;
 use App\Models\Kunjungan;
@@ -15,17 +16,19 @@ use App\Models\NakesJadwal;
 use App\Models\NomorUrut;
 use App\Models\Pasien;
 use App\Models\Poli;
+use App\Models\Puskesmas;
 use App\Models\Registrasi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
  * Layanan Antrean FKTP yang dipanggil BPJS untuk Mobile JKN: autentikasi, ambil antrean, status, sisa antrean, batal,
- * dan pendaftaran peserta baru. Balasan selalu {response, metadata{message, code}}; penolakan bisnis berkode 201 (HTTP 400).
+ * dan pendaftaran peserta baru. Balasan selalu {response, metadata{message, code}}; penolakan bisnis berkode 201 (HTTP 400), pasien baru berkode 202.
  */
 class MobileJknController extends Controller
 {
@@ -44,9 +47,9 @@ class MobileJknController extends Controller
         return response()->json(['response' => $isi, 'metadata' => ['message' => 'Ok', 'code' => 200]]);
     }
 
-    private function gagal(string $pesan): JsonResponse
+    private function gagal(string $pesan, int $kode = 201): JsonResponse
     {
-        return response()->json(['metadata' => ['message' => $pesan, 'code' => 201]], 400);
+        return response()->json(['metadata' => ['message' => $pesan, 'code' => $kode]], $kode === 201 ? 400 : $kode);
     }
 
     /** Header x-username dan x-password dicocokkan ke pengaturan BPJS semua puskesmas; hasilnya token satu jam. */
@@ -102,8 +105,10 @@ class MobileJknController extends Controller
             }
         }
 
-        $hariIni = now(config('app.timezone'))->startOfDay();
-        $tgl = Carbon::parse($tanggal)->startOfDay();
+        // Tanggal dan jam tutup mengikuti waktu setempat puskesmas, bukan zona server.
+        $sekarang = now(Puskesmas::find(Context::get('puskesmas_id'))?->zona_waktu);
+        $hariIni = $sekarang->copy()->startOfDay();
+        $tgl = Carbon::parse($tanggal, $sekarang->getTimezone())->startOfDay();
         if ($tgl->lt($hariIni)) {
             return $this->gagal('Tanggal Periksa Tidak Berlaku Mundur');
         }
@@ -127,13 +132,14 @@ class MobileJknController extends Controller
         if ($jadwal === null) {
             return $this->gagal("Jadwal Dokter {$nakes->nama} Tersebut Belum tersedia, Silahkan Reschedule Tanggal dan Jam Praktek Lainnya");
         }
-        if ($tgl->isSameDay($hariIni) && now(config('app.timezone'))->format('H:i') > $jadwal->selesai) {
+        if ($tgl->isSameDay($hariIni) && $sekarang->format('H:i') > $jadwal->selesai) {
             return $this->gagal('Pendaftaran ke Poli Ini Sedang Tutup');
         }
 
         $pasien = $this->pasienUntuk((string) $request->input('nik'), $kartu);
         if (! $pasien instanceof Pasien) {
-            return $this->gagal($pasien);
+            // 202 = pasien baru: Mobile JKN lalu mengirim identitasnya ke layanan peserta.
+            return $this->gagal($pasien, 202);
         }
 
         $batas = fn () => Kunjungan::where('poli_id', $poli->getKey())->where('tanggal', $tgl->toDateString())->where('tahap', '!=', TahapKunjungan::Batal->value);
@@ -157,7 +163,7 @@ class MobileJknController extends Controller
             $registrasi = Registrasi::create([
                 'pasien_id' => $pasien->getKey(),
                 'tanggal' => $tgl->toDateString(),
-                'no_registrasi' => sprintf('REG-%s-%03d', $tgl->format('Ymd'), NomorUrut::ambil("registrasi:{$tgl->toDateString()}")),
+                'no_registrasi' => Registrasi::nomorBaru($tgl->toDateString(), [$poli->nama]),
                 'jaminan' => 'BPJS',
                 'pj_nama' => $pasien->nama,
                 'pj_hubungan' => 'Pasien Sendiri',
@@ -316,8 +322,8 @@ class MobileJknController extends Controller
         }
 
         $kelurahan = (string) $request->input('kodekel');
-        Pasien::create([
-            'no_rm' => sprintf('RM-%06d', NomorUrut::ambil('rm')),
+        $pasien = Pasien::create([
+            'no_rm' => sprintf('%06d', NomorUrut::ambil('rm')),
             'nik' => $nik,
             'no_kk' => preg_replace('/\D/', '', (string) $request->input('nomorkk')) ?: null,
             'no_bpjs' => $kartu,
@@ -331,6 +337,7 @@ class MobileJknController extends Controller
             'telepon' => $request->input('nohp') ? Str::limit(trim((string) $request->input('nohp')), 30, '') : null,
             'jaminan' => 'BPJS',
         ]);
+        LengkapiPasienJob::dispatch((string) Context::get('puskesmas_id'), (string) $pasien->getKey())->afterCommit();
 
         return response()->json(['metadata' => ['message' => 'Ok', 'code' => 200]]);
     }
@@ -355,8 +362,8 @@ class MobileJknController extends Controller
             return 'Peserta Tidak Ditemukan, Silahkan Daftarkan Peserta Terlebih Dahulu';
         }
 
-        return Pasien::create([
-            'no_rm' => sprintf('RM-%06d', NomorUrut::ambil('rm')),
+        $baru = Pasien::create([
+            'no_rm' => sprintf('%06d', NomorUrut::ambil('rm')),
             'nik' => strlen($nik) === 16 ? $nik : null,
             'no_bpjs' => $kartu,
             'nama' => Str::limit((string) $p['nama'], 120, ''),
@@ -365,6 +372,9 @@ class MobileJknController extends Controller
             'telepon' => filled($p['noHP'] ?? null) ? Str::limit((string) $p['noHP'], 30, '') : null,
             'jaminan' => 'BPJS',
         ]);
+        LengkapiPasienJob::dispatch((string) Context::get('puskesmas_id'), (string) $baru->getKey())->afterCommit();
+
+        return $baru;
     }
 
     private function cariAntrean(string $kartu, string $tanggal, mixed $kodepoli, bool $termasukBatal = false): ?Kunjungan
