@@ -303,6 +303,8 @@
             @endunless
         </section>
 
+        @include('pemeriksaan._surat')
+
         <section class="rounded-lg border border-[#D9DFE5] bg-white"
             x-data="rujukVertikal(@js(['status' => $pulang['status'], 'awal' => $rujukanPcare, 'urls' => $urlRujukan, 'hariIni' => $hariIni]))">
             <h2 class="m-0 border-l-4 border-[#15803D] bg-[#F7F8FB] px-5 py-3 text-[16px] font-bold uppercase">Informasi Pulang</h2>

@@ -19,6 +19,7 @@ use App\Http\Controllers\Laporan\LaporanController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\Master\BpjsController;
 use App\Http\Controllers\Master\BpjsMonitoringController;
+use App\Http\Controllers\Master\DokumenController;
 use App\Http\Controllers\Master\GudangController;
 use App\Http\Controllers\Master\IntegrasiController;
 use App\Http\Controllers\Master\JadwalController;
@@ -37,6 +38,7 @@ use App\Http\Controllers\Pendaftaran\PasienController;
 use App\Http\Controllers\Pendaftaran\PasienExcelController;
 use App\Http\Controllers\Pendaftaran\PemeriksaanController;
 use App\Http\Controllers\Pendaftaran\RujukanPcareController;
+use App\Http\Controllers\Pendaftaran\SuratController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\ProfilDokterController;
 use App\Http\Middleware\TautanAnjungan;
@@ -93,6 +95,12 @@ Route::middleware(['auth', 'modul:konfigurasi'])->group(function () use ($master
     Route::get('konfigurasi/logo', [PuskesmasController::class, 'logo'])->name('konfigurasi.logo');
     Route::delete('konfigurasi/logo', [PuskesmasController::class, 'hapusLogo']);
 
+    Route::prefix('konfigurasi/dokumen')->name('dokumen.')->controller(DokumenController::class)->group(function () {
+        Route::get('/', 'edit')->name('edit');
+        Route::put('/', 'update')->name('update');
+        Route::post('gambar', 'unggah')->middleware('throttle:20,1,gambar-kop')->name('unggah');
+    });
+
     Route::prefix('konfigurasi/{jenis}')->name('integrasi.')->controller(IntegrasiController::class)->whereIn('jenis', ['bpjs', 'satusehat'])->group(function () {
         Route::get('/', 'edit')->name('edit');
         Route::put('/', 'update')->name('update');
@@ -138,6 +146,9 @@ Route::middleware(['auth', 'modul:konfigurasi'])->group(function () use ($master
         Route::prefix($jalur)->name('master.'.$controller::SLUG.'.')->controller($controller)->group($master);
     }
 });
+
+// Gambar kop dipakai di surat cetak, jadi bisa dibuka semua pengguna puskesmas itu.
+Route::get('dokumen/kop/{nama}', [DokumenController::class, 'gambar'])->middleware('auth')->where('nama', '[A-Za-z0-9]+\.(png|jpg|jpeg)')->name('dokumen.gambar');
 
 Route::get('wilayah', [PuskesmasController::class, 'wilayah'])->middleware('auth')->name('wilayah');
 
@@ -208,6 +219,12 @@ Route::middleware(['auth', 'modul:antrean'])->group(function () {
 Route::middleware(['auth', 'modul:pemeriksaan'])->group(function () {
     Route::get('modul/pemeriksaan', [PemeriksaanController::class, 'index'])->name('modul.pemeriksaan');
     Route::get('pemeriksaan/icd', [PemeriksaanController::class, 'icd'])->name('pemeriksaan.icd');
+    Route::prefix('pemeriksaan/{id}/surat')->name('pemeriksaan.surat.')->controller(SuratController::class)->whereUuid('surat')->group(function () {
+        Route::post('/', 'simpan')->name('simpan');
+        Route::put('{surat}', 'ubah')->name('ubah');
+        Route::delete('{surat}', 'hapus')->name('hapus');
+        Route::get('{surat}/cetak', 'cetak')->name('cetak');
+    });
     Route::prefix('pemeriksaan/rujukan')->name('rujukan.')->controller(RujukanPcareController::class)->group(function () {
         Route::get('spesialis', 'spesialis')->name('spesialis');
         Route::get('spesialis/sarana', 'sarana')->name('sarana');

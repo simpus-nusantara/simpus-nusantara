@@ -20,6 +20,7 @@ use App\Models\Obat;
 use App\Models\Pemeriksaan;
 use App\Models\Poli;
 use App\Models\Registrasi;
+use App\Models\Surat;
 use App\Models\Tarif;
 use App\Models\Wilayah;
 use Illuminate\Database\Eloquent\Collection;
@@ -80,6 +81,8 @@ class PemeriksaanController extends Controller
 
         return view('pemeriksaan.form', [
             'kunjungan' => $kunjungan,
+            'surat' => Surat::with('nakes')->where('kunjungan_id', $id)->oldest()->get()
+                ->map(fn (Surat $s) => $s->baris($kunjungan->puskesmas?->zona_waktu ?? 'Asia/Jakarta'))->all(),
             'pasien' => $pasien,
             'alamat' => collect([$pasien->alamat, Wilayah::lengkap($pasien->wilayah_kode)])->filter()->implode(', '),
             'vital' => $vital,

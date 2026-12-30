@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Di server, HTTPS diakhiri nginx di mesin yang sama; tanpa ini tautan dibuat sebagai http://.
+        $middleware->trustProxies(at: ['127.0.0.1']);
+
         $middleware->alias(['modul' => PastikanModul::class, 'mjkn' => MjknToken::class]);
         $middleware->appendToGroup('web', [PastikanSesiSah::class, TetapkanPuskesmas::class]);
         // Harus jalan sebelum route model binding, supaya binding ikut tersaring per puskesmas.
